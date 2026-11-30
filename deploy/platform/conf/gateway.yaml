@@ -10,9 +10,9 @@ managerAddr: "${PLATFORM_MANAGER_GRPC:127.0.0.1:8202}"
 # manager 接口签名密钥（与 kratosx 算法一致，与 resource/configure 的 client 配置对齐）
 managerSignAk: "manager"
 managerSignSk: "manager"
-# 管理 API 鉴权服务地址（/gateway/api/* 的 token 校验）
-# 置空 = 本地开发不鉴权（仅内网使用）；生产配置为 manager 的 token 验证接口
-adminAuthUrl: "${PLATFORM_GATEWAY_ADMIN_AUTH_URL:}"
+# 管理 API 鉴权服务地址（/gateway/api/* 的 token + 路径权限校验，走 manager 的 CheckAuth）
+# 默认指向本机 manager（容器内 127.0.0.1:7202）；本地开发无 manager 时用 PLATFORM_GATEWAY_ADMIN_AUTH_URL= 置空跳过鉴权
+adminAuthUrl: "${PLATFORM_GATEWAY_ADMIN_AUTH_URL:http://127.0.0.1:7202/manager/api/authorize/check}"
 
 # gateway 自有库（路由配置事实源；enable=false 或未配置时网关退化为纯本地文件模式）
 database:
@@ -31,3 +31,7 @@ redis:
   - enable: true
     name: cache
     host: "${PLATFORM_REDIS_ADDR:127.0.0.1:6379}"
+    username: "${PLATFORM_REDIS_USERNAME:}"
+    password: "${PLATFORM_REDIS_PASSWORD:}" # 共享 Redis 需要认证，缺失时启动报 NOAUTH 并降级
+    connectRetry: "${PLATFORM_REDIS_CONNECT_RETRY:30}"
+    connectRetryWait: "${PLATFORM_REDIS_CONNECT_RETRY_WAIT:2s}"
