@@ -13,9 +13,11 @@ defineOptions({
 withDefaults(defineProps<{
   compact?: boolean
   iconOnly?: boolean
+  showDescription?: boolean
 }>(), {
   compact: false,
   iconOnly: false,
+  showDescription: false,
 })
 
 defineEmits<{
@@ -57,7 +59,7 @@ watch(logoUrl, () => {
       <text class="psou-brand__name">
         {{ title }}
       </text>
-      <text v-if="!compact && remark" class="psou-brand__sub">
+      <text v-if="(showDescription || !compact) && remark" class="psou-brand__sub">
         {{ remark }}
       </text>
     </view>
@@ -111,7 +113,6 @@ watch(logoUrl, () => {
 }
 
 .psou-brand__sub {
-  margin-top: 2px;
   color: var(--psou-text-2);
   font-size: $font-xs;
   line-height: 1.15;

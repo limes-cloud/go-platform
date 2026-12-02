@@ -96,8 +96,63 @@ function installTrackerAppHeader(appKey: string) {
   }
 }
 
+const ENTRY_REFERER_KEY = 'psou_entry_referer'
+
+// resolveEntryReferer 记录访客首次进入时的来源地址，一次会话内固定。
+// SPA 内部跳转后 document.referrer 会变成站内地址，所以必须固化首屏来源。
+function resolveEntryReferer(): string {
+  if (typeof window === 'undefined')
+    return 'direct'
+  try {
+    const cached = window.sessionStorage.getItem(ENTRY_REFERER_KEY)
+    if (cached)
+      return cached
+  }
+  catch {
+    // 隐私模式下 sessionStorage 不可用，退化为每次计算
+  }
+  const referer = detectEntryReferer()
+  try {
+    window.sessionStorage.setItem(ENTRY_REFERER_KEY, referer)
+  }
+  catch {
+    // ignore
+  }
+  return referer
+}
+
+function detectEntryReferer(): string {
+  const from = readEntryParam()
+  if (from === 'ln')
+    return 'https://ln.qlime.cn/'
+  if (from === 'psou_top')
+    return 'https://psou.top/'
+  const referer = (document.referrer || '').trim()
+  return referer || 'direct'
+}
+
+function readEntryParam(): string {
+  const { search, hash } = window.location
+  const candidates = [search]
+  if (hash.includes('?'))
+    candidates.push(hash.slice(hash.indexOf('?')))
+  for (const raw of candidates) {
+    const params = new URLSearchParams(raw)
+    const value = (params.get('from') || params.get('utm_source') || '').trim().toLowerCase()
+    if (!value)
+      continue
+    if (value.startsWith('ln'))
+      return 'ln'
+    if (value.startsWith('psou_top') || value.startsWith('psou.top'))
+      return 'psou_top'
+    return value
+  }
+  return ''
+}
+
 function prepareEvents(input: unknown) {
   const list = Array.isArray(input) ? input : [input]
+  const entryReferer = resolveEntryReferer()
   return list
     .filter((event): event is Record<string, unknown> => Boolean(event && typeof event === 'object'))
     .filter(event => ['pv', 'custom', 'error'].includes(String(event.eventType || '')))
@@ -111,6 +166,7 @@ function prepareEvents(input: unknown) {
         ...event,
         page,
         props,
+        referer: entryReferer,
         ...(params ? { params } : {}),
       }
     })

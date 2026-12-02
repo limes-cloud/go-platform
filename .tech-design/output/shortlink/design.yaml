@@ -1,0 +1,785 @@
+version: "3.0"
+
+meta:
+  topic: shortlink
+  mode: new
+  prd_source: "用户会话需求，服务内短链跳转、HTML 渲染以及增删查改"
+  analysis_source: "go-platform 仓库现状扫描，同级 manager/configure/ai-agent/psou/gateway 代码与规则"
+
+global_check:
+  data_structures: true
+  boundary_contracts: true
+  shared_infrastructure: true
+  cross_cutting: true
+
+certainty_map:
+  - decision: "新服务使用 Kratos + kratosx + GORM + MySQL"
+    certainty: high
+    strategy: "同级 configure、ai-agent、psou 已形成一致技术栈，直接复用"
+  - decision: "服务落点为 server/shortlink"
+    certainty: high
+    strategy: "用户明确要求放在 go-platform/server 下，按同级独立服务组织"
+  - decision: "公共短码使用全局唯一命名空间"
+    certainty: medium
+    strategy: "公共请求没有 X-App-Key，全局唯一可以保证一个 URL 只解析到一个内容，app 字段用于后台归属和审计"
+    plan_b: "若后续需要租户隔离，公共路径调整为 /{app}/{code}，数据库改为 (app, code) 唯一索引"
+  - decision: "公共短码路径继续暴露为 https://{domain}/{code}"
+    certainty: medium
+    strategy: "保持旧 dzurl.com/{code} 的使用习惯，网关将根路径内部重写到 /shortlink/open/{code}"
+    plan_b: "若域名尚未确定，先使用可配置 publicBaseURL 和 /s/{code} 路径，域名接入只改网关配置"
+  - decision: "HTML 内容由管理员直接维护并原样信任"
+    certainty: medium
+    strategy: "后台接口强制 Manager 登录和权限码，HTML 放在独立短链域名，响应只增加浏览器安全头"
+    plan_b: "若需要开放给低权限编辑人员，增加 HTML 白名单清洗和 CSP 配置后再开放发布权限"
+  - decision: "公共解析使用 Redis + MySQL 的 read-through 缓存"
+    certainty: high
+    strategy: "MySQL 是事实源。公共请求先查 Redis，未命中再查 MySQL 并回填。后台写入主动失效，启用状态写回新内容，TTL 提供最终兜底"
+    plan_b: "Redis 不可用或缓存操作失败时记录告警并直接查询 MySQL，公共链接保持可用"
+  - decision: "旧 links.json 通过一次性导入脚本迁移"
+    certainty: high
+    strategy: "旧文件保留，导入过程幂等，冲突项输出报告，旧服务继续提供回滚能力"
+  - decision: "首版交付后台 HTTP API，管理端页面作为后续独立工作"
+    certainty: medium
+    strategy: "用户要求先在 server 下搭建服务，API 可独立联调和验收"
+    plan_b: "若本次需要可视化编辑器，在现有 admin-web 增加 shortlink 页面，复用本方案 API"
+
+architecture:
+  data_model:
+    - table: shortlink
+      purpose: "保存短链跳转和 HTML 托管条目，公共读取按 code，后台管理按 app 隔离"
+      capacity: "首版按十万级条目设计，redirect content 上限 2048 字节，html content 上限 1 MiB，公共热路径优先命中 Redis，未命中时按 code 唯一索引回源"
+      ddl: |
+        CREATE TABLE IF NOT EXISTS `shortlink` (
+          `id`          int unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+          `app`         varchar(64) NOT NULL COMMENT '后台归属应用',
+          `code`        varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '全局唯一短码，大小写敏感',
+          `kind`        varchar(16) NOT NULL COMMENT 'redirect 或 html',
+          `title`       varchar(255) NOT NULL DEFAULT '' COMMENT '后台列表标题',
+          `remark`      varchar(512) NOT NULL DEFAULT '' COMMENT '备注',
+          `content`     mediumtext NOT NULL COMMENT 'kind=redirect 时为绝对URL，kind=html 时为HTML文档或片段',
+          `status`      tinyint unsigned NOT NULL DEFAULT 1 COMMENT '0=禁用，1=启用',
+          `created_at`  bigint NOT NULL DEFAULT 0 COMMENT '创建时间，Unix秒',
+          `updated_at`  bigint NOT NULL DEFAULT 0 COMMENT '更新时间，Unix秒',
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uk_shortlink_code` (`code`),
+          KEY `idx_shortlink_app_kind_status_updated` (`app`, `kind`, `status`, `updated_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='短链与HTML托管';
+      key_decisions:
+        - "code 全库唯一，公共解析不需要租户上下文"
+        - "app 来自 Manager 上下文的 X-App-Key，后台查询、更新和删除都带 app 条件"
+        - "kind 创建后不可修改，code 创建后不可修改，避免已发布短链接语义漂移"
+        - "redirect 和 html 共用一张表和同一个 content 字段，kind 控制字段校验与公共响应方式"
+
+  external_interfaces:
+    - name: "短链公开访问"
+      direction: inbound
+      format: "HTTP GET/HEAD"
+      schema: |
+        公共规范地址: GET|HEAD https://{publicBaseURL}/{code}
+        服务内路由: GET|HEAD /shortlink/open/{code}
+        code: [A-Za-z0-9_-]{1,64}
+        redirect: 302 + Location: targetURL
+        html: 200 + Content-Type: text/html; charset=utf-8
+        不存在或禁用: 404
+        其它方法: 405 + Allow: GET, HEAD
+      sample: |
+        curl -I https://dzurl.com/abc12345
+        HTTP/2 302
+        location: https://pan.baidu.com/s/example
+        cache-control: no-store
+
+        curl -sS https://dzurl.com/html123
+        <!doctype html><html><body>hello</body></html>
+      pending_items:
+        - "确认正式公共域名是否沿用 dzurl.com"
+
+    - name: "短链管理 API"
+      direction: inbound
+      format: "Kratos HTTP + gRPC"
+      schema: |
+        GET    /shortlink/admin/links
+        GET    /shortlink/admin/link
+        POST   /shortlink/admin/link
+        PUT    /shortlink/admin/link
+        DELETE /shortlink/admin/link
+        管理接口要求 Manager 登录态，app 来自 X-App-Key
+      sample: |
+        {
+          "code": "psou2026",
+          "kind": "redirect",
+          "title": "PSou 分享链接",
+          "content": "https://pan.baidu.com/s/example",
+          "status": 1
+        }
+      pending_items:
+        - "确认首版是否在 admin-web 同步提供管理页面"
+
+  shared_infrastructure:
+    - name: "Manager 后台鉴权"
+      location: "server/shortlink/internal/middleware/auth.go"
+      design: |
+        Middleware() 提供 AppKey、metadata、Validator。
+        ManagerAuth() 复用 manager/api/authorize.AuthMiddleware()，对公共路径和健康检查直接放行。
+        AdminAuth() 对 /shortlink/admin 前缀要求 authorize.Get(ctx) 非空，支持平台现有离线签名调用。
+        handler 接收到的 app 只能来自 ctx.AppKey()。
+    - name: "短码与内容校验"
+      location: "server/shortlink/internal/domain/service/link.go"
+      design: |
+        NormalizeCode(code string) (string, error)
+        ValidateContent(kind string, raw string) error
+        ContentTitle(kind string, raw string) string
+        GenerateCode() (string, error)
+        code 使用 crypto/rand 的 8 位 Base62，创建冲突时最多重试 5 次。
+        kind=redirect 时 content 仅接受 http/https 绝对地址。
+        redirect 的 Location 只使用保存的 content，沿用旧服务行为。
+        kind=html 时 content 支持完整文档与片段，上限 1 MiB，保存原始内容。
+    - name: "公共响应渲染"
+      location: "server/shortlink/internal/app/public.go"
+      design: |
+        ResolveLink(ctx core.Context, code string) (*entity.Link, error)
+        公共解析先读 Redis，未命中再查 MySQL，启用记录回填 Redis。
+        ServeLink(code string, w http.ResponseWriter, r *http.Request)
+        redirect 写 302、Location、Cache-Control: no-store、Referrer-Policy: no-referrer。
+        html 写 200、Content-Type: text/html; charset=utf-8、X-Content-Type-Options: nosniff。
+        HEAD 返回与 GET 相同的状态和响应头，不写响应体。
+        片段用最小 HTML 外壳包装，完整文档原样返回。
+    - name: "公共短链缓存"
+      location: "server/shortlink/internal/infra/cache/link.go"
+      design: |
+        缓存键统一为 shortlink:open:{code}。
+        值为 JSON，包含 schemaVersion、code、kind、content、updatedAt。
+        公共读使用 cache-aside，miss 回源 MySQL 后用 SET NX EX 回填，避免慢读覆盖新写。
+        管理写之前删除缓存，数据库提交后对启用记录 SET 新值，对禁用或删除记录再次 DEL。
+        openTTL 默认 10m，通过 business.cache.openTTL 配置。
+        Redis 读写错误记录 Warn 日志并回源 MySQL，不阻断正常访问。
+
+  cross_cutting:
+    - name: "租户边界"
+      rule: "后台列表、详情、更新、删除固定带 ctx.AppKey()。公共解析按全局 code 查找。"
+      applies_to: "management module"
+    - name: "输入边界"
+      rule: "所有 proto 请求使用 validate 规则，service 再做业务校验。ID 必须大于 0，分页上限 200。"
+      applies_to: "protocol and management modules"
+    - name: "错误边界"
+      rule: "后台 service 返回 api/errors 生成的错误函数，app 层透传。公共接口统一用 HTTP 404、405、500，不暴露数据库错误。"
+      applies_to: "all modules"
+    - name: "敏感内容"
+      rule: "日志记录 id、code、kind 和错误摘要，不记录完整 content、敏感查询串或登录 Token。"
+      applies_to: "all modules"
+    - name: "缓存一致性"
+      rule: "MySQL 是事实源。写前删除缓存，提交后写回新值或再次删除。读回填使用 SET NX EX，TTL 兜底异常失联。"
+      applies_to: "public and management modules"
+    - name: "Redis 故障降级"
+      rule: "Redis GET 或 SET 失败时记录代码与错误类别，公共解析继续回源 MySQL。后台写操作的数据库结果不受缓存故障影响。"
+      applies_to: "public and management modules"
+
+modules:
+  - id: protocol
+    name: "API 协议与错误码"
+    scope: "建立独立 api module、短链管理 proto、错误码和生成入口"
+    depends_on: []
+    changes:
+      - repo: "server/shortlink"
+        location: "api/go.mod, api/shortlink/proto/shortlink.proto, api/shortlink/proto/shortlink_service.proto"
+        why: "同项目采用 proto-first，管理接口需要 OpenAPI、HTTP、gRPC 和校验规则"
+        how:
+          before: ""
+          after: |
+            创建独立 module github.com/limes-cloud/shortlink/api。
+            定义 Get/List/Create/Update/Delete 五个 RPC。
+            路由固定为 /shortlink/admin/link 和 /shortlink/admin/links。
+            响应使用 Reply 后缀，时间使用 int64 Unix 秒。
+            可选 status 和 code 使用 proto optional。
+        test_cases:
+          - scenario: "协议生成"
+            given:
+              - "proto 文件已定义"
+            when: "执行 make proto 和 go test ./api/..."
+            then:
+              - "HTTP、gRPC、validate 和 OpenAPI 生成成功"
+              - "五个管理接口路由与设计一致"
+            priority: P0
+      - repo: "server/shortlink"
+        location: "api/errors/proto/errors.proto"
+        why: "业务错误由 proto 统一生成，避免散落原生 error"
+        how:
+          before: ""
+          after: |
+            追加通用错误，并增加 ShortlinkNotFoundError、ShortlinkDuplicateError、
+            ShortlinkCodeInvalidError、ShortlinkUrlInvalidError、
+            ShortlinkContentInvalidError、ShortlinkKindInvalidError。
+        test_cases:
+          - scenario: "错误码生成"
+            given:
+              - "errors.proto 已追加错误枚举"
+            when: "生成 errors 代码"
+            then:
+              - "生成的 Is/构造错误函数可被 service 使用"
+            priority: P1
+    acceptance_criteria:
+      - "api 目录可以独立编译"
+      - "生成文件不改手写逻辑"
+
+  - id: foundation
+    name: "数据模型与领域基础"
+    scope: "MySQL 表、entity、repository 接口、GORM 实现、Redis 缓存实现、配置和上下文"
+    depends_on:
+      - protocol
+    changes:
+      - repo: "server/shortlink"
+        location: "deploy/schema.sql"
+        why: "同级在线服务使用 schema.sql 作为唯一 DDL 来源"
+        how:
+          before: ""
+          after: "创建 shortlink 表，使用全局 code 唯一索引和 app 维度的后台查询索引"
+        test_cases:
+          - scenario: "表结构"
+            given:
+              - "目标 MySQL 数据库为空"
+            when: "执行 deploy/schema.sql"
+            then:
+              - "shortlink 表存在"
+              - "code 唯一索引存在"
+              - "app/kind/status/updated_at 组合索引存在"
+            priority: P0
+      - repo: "server/shortlink"
+        location: "internal/domain/entity/link.go, internal/types/link.go"
+        why: "用强类型实体和 DTO 承载两种内容类型"
+        how:
+          before: ""
+          after: |
+            定义 LinkKindRedirect、LinkKindHTML、LinkStatusDisabled、LinkStatusEnabled。
+            Link 嵌 model.BaseModel，字段与 shortlink 表一一对应。
+            定义 ListLinkRequest、CreateLinkRequest、UpdateLinkRequest。
+        test_cases:
+          - scenario: "实体映射"
+            given:
+              - "一条 redirect 和一条 html 数据"
+            when: "通过 GORM 查询"
+            then:
+              - "kind、code、content、status 和基础时间字段正确映射"
+            priority: P1
+      - repo: "server/shortlink"
+        location: "internal/domain/repository/link.go, internal/infra/dbs/link.go"
+        why: "遵守 domain 定义接口、infra 实现接口的依赖方向"
+        how:
+          before: ""
+          after: |
+            GetLink(ctx, app, id)
+            GetLinkByCode(ctx, code)
+            ListLink(ctx, app, req)
+            CreateLink(ctx, app, link)
+            UpdateLink(ctx, app, link)
+            DeleteLink(ctx, app, id)
+            List 使用 Count 后分页，并按 updated_at DESC、id DESC 排序。
+        test_cases:
+          - scenario: "后台租户隔离"
+            given:
+              - "app_a 和 app_b 各有数据"
+            when: "app_a 查询列表、详情、更新或删除"
+            then:
+              - "只能命中 app_a 的数据"
+            priority: P0
+          - scenario: "公共 code 点查"
+            given:
+              - "存在 code=abc12345 的启用链接"
+            when: "按 code 调用 GetLinkByCode"
+            then:
+              - "只通过唯一索引返回目标记录"
+            priority: P0
+      - repo: "server/shortlink"
+        location: "internal/domain/repository/link_cache.go, internal/infra/cache/link.go, conf/conf.yaml"
+        why: "公共热路径需要共享 Redis 缓存，避免每次请求访问 MySQL"
+        how:
+          before: ""
+          after: |
+            LinkCache 接口提供：
+            GetLinkCache(ctx, code) (*entity.Link, bool, error)
+            SetLinkCache(ctx, link, ttl) error
+            SetLinkCacheIfAbsent(ctx, link, ttl) error
+            DeleteLinkCache(ctx, code) error
+            Redis 实例名 cache，键 shortlink:open:{code}，值使用 JSON。
+            公共回填使用 SET NX EX 语义。
+            管理写回使用普通 SET EX 或 DEL。
+        test_cases:
+          - scenario: "缓存命中"
+            given:
+              - "shortlink:open:abc12345 存在有效 JSON"
+            when: "调用 ResolveLink"
+            then:
+              - "直接返回缓存记录"
+              - "不查询 MySQL"
+            priority: P0
+          - scenario: "缓存未命中回填"
+            given:
+              - "Redis 无 abc12345，MySQL 有启用记录"
+            when: "调用 ResolveLink"
+            then:
+              - "返回 MySQL 记录"
+              - "使用 SET NX EX 回填 shortlink:open:abc12345"
+            priority: P0
+          - scenario: "Redis 异常降级"
+            given:
+              - "Redis GET 或 SET 返回连接错误"
+              - "MySQL 有启用记录"
+            when: "调用 ResolveLink"
+            then:
+              - "公共解析仍成功"
+              - "仅记录 Redis 告警"
+            priority: P0
+      - repo: "server/shortlink"
+        location: "internal/core/app.go, internal/core/conf.go, internal/core/context.go, conf/conf.yaml"
+        why: "保持同级服务统一的配置源、热更新和 Context 扩展"
+        how:
+          before: ""
+          after: |
+            服务名 shortlink，HTTP 7208，gRPC 8208。
+            MySQL 实例 system，数据库 shortlink，autoCreate=false。
+            business.publicBaseURL 默认 https://dzurl.com。
+            Redis 实例 cache 使用平台共享地址，openTTL 默认 10m。
+            Manager client 指向 8202，启用现有签名配置。
+        test_cases:
+          - scenario: "配置加载"
+            given:
+              - "本地 conf 或远程配置可用"
+            when: "启动服务"
+            then:
+              - "HTTP 监听 7208，gRPC 监听 8208"
+              - "publicBaseURL、Redis 与 Manager 连接可用"
+            priority: P0
+    acceptance_criteria:
+      - "domain 不 import infra"
+      - "不启用 AutoMigrate"
+      - "公共点查只走 code 唯一索引"
+      - "Redis LinkCache 支持命中、普通写回、NX 回填和删除"
+
+  - id: management
+    name: "后台 CRUD 与权限"
+    scope: "领域服务、管理 handler、错误映射、自注册、Manager 菜单"
+    depends_on:
+      - foundation
+    changes:
+      - repo: "server/shortlink"
+        location: "internal/domain/service/link.go"
+        why: "集中处理短码生成、类型约束、URL/HTML 校验、不可变字段和 CRUD"
+        how:
+          before: ""
+          after: |
+            Create 校验 kind、code、content，状态默认启用。
+            自动 code 为 8 位 Base62，冲突重试后返回重复错误。
+            Update 保持 code 和 kind 不变，只更新 title、remark、内容字段和 status。
+            List 只返回当前 app 的数据，默认按 updated_at DESC。
+            Delete 只删除当前 app 且 id 匹配的数据。
+            写前删除 shortlink:open:{code}，提交成功后写回启用记录或再次删除。
+        test_cases:
+          - scenario: "创建 redirect"
+            given:
+              - "当前 app 为 psou，kind=redirect，content 为有效 HTTPS 地址"
+            when: "调用 CreateLink"
+            then:
+              - "记录写入，code 全局唯一，status 默认 1"
+              - "返回 id、code 和可访问 publicUrl"
+            priority: P0
+          - scenario: "创建 HTML"
+            given:
+              - "当前 app 为 psou，kind=html，content 为 1 MiB 内的完整文档或片段"
+            when: "调用 CreateLink"
+            then:
+              - "HTML 原文写入 content，title 为空时可从 title 标签提取"
+              - "返回的 publicUrl 与原短码一致"
+            priority: P0
+          - scenario: "非法内容"
+            given:
+              - "redirect content 使用 javascript scheme，或 html content 为空、超过 1 MiB"
+            when: "创建或更新"
+            then:
+              - "返回参数错误"
+              - "数据库不产生记录"
+            priority: P0
+          - scenario: "防重复"
+            given:
+              - "code=abc12345 已存在"
+            when: "再次创建相同 code"
+            then:
+              - "返回 ShortlinkDuplicateError"
+            priority: P0
+          - scenario: "更新即时生效"
+            given:
+              - "已存在启用链接"
+            when: "修改 content 或 status 并完成更新"
+            then:
+              - "下一次公共请求立即使用新目标或返回 404"
+            priority: P0
+          - scenario: "更新缓存"
+            given:
+              - "已存在启用链接和对应 Redis 缓存"
+            when: "更新 content 或 status"
+            then:
+              - "数据库提交前后都会处理 shortlink:open:{code}"
+              - "启用记录写回新值，禁用记录删除缓存"
+              - "下一次公共请求看到最新状态"
+            priority: P0
+      - repo: "server/shortlink"
+        location: "internal/app/link.go, internal/app/register.go"
+        why: "按同级项目模式完成 proto/entity/types 转换和自注册"
+        how:
+          before: ""
+          after: |
+            Link handler 嵌入 UnimplementedShortlinkServer。
+            NewLink() 注入 dbs.NewLink() 到 service.NewLink()。
+            init()+register() 同时注册 HTTP 与 gRPC。
+            app 层不执行校验规则或数据库操作。
+        test_cases:
+          - scenario: "管理接口端到端"
+            given:
+              - "请求携带有效 Manager Token 和 X-App-Key"
+            when: "依次调用 Create、List、Get、Update、Delete"
+            then:
+              - "状态码与实体数据符合预期"
+              - "列表返回 total 和非 nil list"
+            priority: P0
+      - repo: "server/shortlink"
+        location: "internal/middleware/auth.go, internal/initiator/menu/data.go, internal/initiator/menu/menu.go"
+        why: "管理接口纳入平台统一登录和菜单权限"
+        how:
+          before: ""
+          after: |
+            Public 路径和 healthz 跳过 Manager 鉴权。
+            /shortlink/admin 前缀要求 authorize.Get(ctx) 或有效离线签名。
+            启动时向 Manager 注册短链管理菜单和权限点：
+            shortlink:link:query、shortlink:link:add、
+            shortlink:link:update、shortlink:link:delete。
+        test_cases:
+          - scenario: "未登录访问后台"
+            given:
+              - "请求没有 Manager Token 和离线签名"
+            when: "访问 /shortlink/admin/links"
+            then:
+              - "返回未授权"
+            priority: P0
+          - scenario: "公共访问无后台身份"
+            given:
+              - "请求没有 Token 和 X-App-Key"
+            when: "访问 /shortlink/open/{code}"
+            then:
+              - "按 code 正常解析"
+            priority: P0
+    acceptance_criteria:
+      - "后台接口只通过 ctx.AppKey() 取得 app"
+      - "管理器菜单和权限点可幂等注册"
+      - "数据库错误不直接返回给客户端"
+      - "成功更新或删除后对应 Redis 键被写回或删除"
+
+  - id: public
+    name: "公共短链与 HTML 渲染"
+    scope: "公共 resolver、Redis read-through、响应头、HTML 片段包装、健康检查"
+    depends_on:
+      - foundation
+    changes:
+      - repo: "server/shortlink"
+        location: "internal/app/public.go"
+        why: "两种内容类型共用一个短码入口，由 kind 决定响应，并通过 Redis 降低 MySQL 读取压力"
+        how:
+          before: ""
+          after: |
+            注册 GET/HEAD /shortlink/open/{code} 和 GET /healthz。
+            官方短码地址由网关把 /{code} 内部重写到 /shortlink/open/{code}。
+            ResolveLink 先读 Redis，miss 后查 MySQL 并 SET NX EX 回填。
+            禁用和不存在统一 404。
+            redirect 返回 302，html 返回 200 和 text/html。
+            HEAD 不写 body，支持浏览器和监控探测。
+        test_cases:
+          - scenario: "redirect 公开访问"
+            given:
+              - "code=abc12345 为启用 redirect"
+            when: "GET /shortlink/open/abc12345"
+            then:
+              - "返回 302"
+              - "Location 等于目标 URL"
+              - "Cache-Control 为 no-store"
+            priority: P0
+          - scenario: "高频重复访问"
+            given:
+              - "同一 code 已回填 Redis"
+            when: "连续发起 100 次公共 GET"
+            then:
+              - "MySQL 按 code 查询次数为 0"
+              - "Redis 命中次数为 100"
+            priority: P0
+          - scenario: "HTML 公开访问"
+            given:
+              - "code=html123 为启用 HTML，保存完整文档"
+            when: "GET /shortlink/open/html123"
+            then:
+              - "返回 200 和 text/html; charset=utf-8"
+              - "响应体与应用保存内容一致"
+              - "包含 nosniff 安全头"
+            priority: P0
+          - scenario: "HTML 片段"
+            given:
+              - "保存内容为 <div>hello</div>"
+            when: "GET 公共地址"
+            then:
+              - "返回完整 HTML 外壳并包含原片段"
+            priority: P1
+          - scenario: "禁用与不存在"
+            given:
+              - "code 不存在或 status=0"
+            when: "GET 公共地址"
+            then:
+              - "返回 404"
+              - "不泄露记录是否存在"
+            priority: P0
+          - scenario: "错误方法"
+            given:
+              - "使用 POST 访问公共短码"
+            when: "请求 /shortlink/open/{code}"
+            then:
+              - "返回 405 和 Allow: GET, HEAD"
+            priority: P1
+          - scenario: "跳转参数保持旧语义"
+            given:
+              - "请求公共短码时携带查询参数"
+              - "记录保存了含 pwd 参数的百度分享 URL"
+            when: "GET 公共短码"
+            then:
+              - "Location 与保存的 content 完全一致"
+            priority: P1
+          - scenario: "健康检查"
+            given:
+              - "服务已启动"
+            when: "GET /healthz"
+            then:
+              - "返回 200 和 ok"
+            priority: P1
+    acceptance_criteria:
+      - "短码协议地址保持 https://{publicBaseURL}/{code}"
+      - "redirect 与 html 使用同一 code 解析入口"
+      - "HTML 内容不在模板引擎中二次解析"
+      - "有效短码重复访问优先命中 Redis"
+      - "Redis 异常时公共访问继续回源 MySQL"
+
+  - id: delivery
+    name: "启动、构建与平台接入"
+    scope: "main、配置、Docker、Compose、网关路由、旧数据导入和运维文档"
+    depends_on:
+      - protocol
+      - foundation
+      - management
+      - public
+    changes:
+      - repo: "server/shortlink"
+        location: "main.go, Makefile, Dockerfile, README.md"
+        why: "按同级服务提供一致的本地运行和部署入口"
+        how:
+          before: ""
+          after: |
+            main 只负责 InitApp、middleware 注册、handler 注册和菜单初始化。
+            Makefile 提供 proto、build、run、test、docker。
+            Dockerfile 使用 Go 1.25 多阶段构建，复制二进制和 conf。
+            README 记录开发、建表、联调和公共 URL 验证命令。
+        test_cases:
+          - scenario: "构建"
+            given:
+              - "依赖和 api module 可下载"
+            when: "执行 make proto、make build、make test"
+            then:
+              - "三个命令成功"
+            priority: P0
+      - repo: "deploy/platform"
+        location: "docker-compose.yaml, conf/shortlink.yaml, sql/20261129_shortlink.sql"
+        why: "把短链服务纳入现有 host-network Compose 和网关配置"
+        how:
+          before: ""
+          after: |
+            新增 platform-shortlink，HTTP 7208，gRPC 8208。
+            Redis 使用 PLATFORM_REDIS_ADDR 和 PLATFORM_REDIS_PASSWORD。
+            healthcheck 使用 127.0.0.1:7208/healthz。
+            新增 shortlink 数据库初始化与迁移 SQL。
+            在 manager 的应用种子中增加 keyword=shortlink 的 base 应用。
+            新增 Gateway 路由：
+            1. dzurl.com GET/HEAD 的 /{code} 内部重写至 /shortlink/open/{code}
+            2. /shortlink/admin/* 转发并启用 auth 中间件
+        test_cases:
+          - scenario: "部署接入"
+            given:
+              - "MySQL schema 已执行，Redis 可用，Compose 已启动"
+            when: "访问本机 healthz、管理 API 和公共短码"
+            then:
+              - "healthz 为 200"
+              - "管理 API 未登录被拒绝，登录后可 CRUD"
+              - "公共短码按 kind 返回 302 或 HTML"
+              - "重复访问公共短码命中 Redis"
+              - "Manager 中 shortlink 应用及菜单已注册"
+            priority: P0
+      - repo: "server/shortlink"
+        location: "deploy/import_links_json.go"
+        why: "把旧 psou/server/shortlink/links.json 平滑迁入数据库"
+        how:
+          before: ""
+          after: |
+            一次性导入工具读取 JSON map，按 app=shortlink、kind=redirect 创建记录。
+            已存在且 content 相同的 code 视为成功，不重复写入。
+            已存在但目标不同的 code 写入冲突报告，保持旧服务继续运行。
+            导入只读取旧文件，回滚时切回旧 8091 服务。
+        test_cases:
+          - scenario: "旧映射导入"
+            given:
+              - "旧 links.json 含合法和非法条目"
+            when: "执行导入工具"
+            then:
+              - "合法条目全部写入"
+              - "非法或冲突条目进入报告"
+              - "重复执行不增加重复记录"
+            priority: P0
+    acceptance_criteria:
+      - "公开域名和后台 API 共用同一服务实例"
+      - "旧 8091 服务在灰度期间保持可回滚"
+      - "Compose 与网关配置随服务版本进入仓库"
+      - "Compose 注入 Redis 地址和密码"
+
+api_changes:
+  - endpoint: "GET /shortlink/admin/links"
+    after: "分页查询当前 app 的短链，支持 kind、status、keyword"
+    breaking: false
+  - endpoint: "GET /shortlink/admin/link"
+    after: "按 id 查询当前 app 的短链详情"
+    breaking: false
+  - endpoint: "POST /shortlink/admin/link"
+    after: "创建 redirect 或 html 链接，可自定义或自动生成 code"
+    breaking: false
+  - endpoint: "PUT /shortlink/admin/link"
+    after: "更新内容字段和状态，code 与 kind 保持不变"
+    breaking: false
+  - endpoint: "DELETE /shortlink/admin/link"
+    after: "删除当前 app 的短链"
+    breaking: false
+  - endpoint: "GET|HEAD /{code}"
+    after: "公共短码入口，redirect 返回 302，html 返回 text/html"
+    breaking: false
+  - endpoint: "GET /healthz"
+    after: "无鉴权健康检查"
+    breaking: false
+
+reuse_decision:
+  - type: mixed
+    file: "/Users/fangweiye/software/psou/server/shortlink/store.go"
+    reason: "复用 code 与目标 URL 校验、302 和 no-store 语义，替换文件映射和文件热加载实现"
+    confidence_from_analyze: high
+  - type: reuse
+    file: "server/psou/.claude/rules/architecture.md"
+    reason: "复用独立 api module、DDD 分层、AppKey 边界和 app 层自注册"
+    confidence_from_analyze: high
+  - type: reuse
+    file: "server/manager/internal/app/seo_page.go"
+    reason: "复用 text/html 响应、HEAD 处理和公开路由注册方式"
+    confidence_from_analyze: high
+  - type: mixed
+    file: "server/manager/internal/domain/service/seo_page.go"
+    reason: "复用 base62 短码生成思路，调整 code 长度与类型约束"
+    confidence_from_analyze: high
+  - type: new
+    file: "server/shortlink"
+    reason: "短链 CRUD、两种响应类型和独立公共入口需要独立服务边界"
+    confidence_from_analyze: high
+
+conventions:
+  - type: architecture
+    pattern: "app -> domain/service -> domain/repository; infra/dbs implements repository"
+    example: "server/psou/internal/domain/repository/category.go"
+    source: "server/psou/.claude/rules/architecture.md"
+  - type: http
+    pattern: "管理接口固定路径，不使用 id 路径变量，app 从 ctx.AppKey() 读取"
+    example: "PUT /shortlink/admin/link"
+    source: "server/psou/.claude/rules/proto-and-api.md"
+  - type: data
+    pattern: "DDL 唯一维护在 deploy/schema.sql，关闭 AutoMigrate"
+    example: "server/psou/deploy/schema.sql"
+    source: "server/psou/.claude/rules/build-and-deploy.md"
+  - type: error
+    pattern: "service 返回 proto 生成错误函数，app 层透传"
+    example: "errors.ParamsError()"
+    source: "server/configure/.claude/rules/code-style.md"
+  - type: deployment
+    pattern: "Go 1.25、Kratos 2.9.2、kratosx 1.3.5、host-network Docker Compose"
+    example: "server/psou/Dockerfile, deploy/platform/docker-compose.yaml"
+    source: "同级 psou 与平台部署配置"
+  - type: cache
+    pattern: "公共读使用 cache-aside，miss 用 SET NX EX 回填，写路径 DEL 后写回或再次 DEL"
+    example: "shortlink:open:{code}"
+    source: "用户补充需求与平台 kratosx Redis 能力"
+
+failure_anticipation:
+  - concern: "短码并发创建冲突"
+    impact: "两个用户同时拿到同一 code"
+    strategy: "数据库唯一索引作为最终裁决，自动生成冲突后重试 5 次"
+    affected_modules:
+      - management
+      - foundation
+  - concern: "HTML 内容直接执行脚本"
+    impact: "拥有后台编辑权限的人可投放任意前端代码"
+    strategy: "发布权限限定为可信管理员，使用独立域名，响应加 nosniff 和 Referrer-Policy"
+    affected_modules:
+      - management
+      - public
+  - concern: "公共热路径数据库压力上升"
+    impact: "短链跳转延迟增加"
+    strategy: "Redis read-through 缓存启用记录，SET NX EX 回填，数据库只承担未命中和失效后的回源"
+    affected_modules:
+      - foundation
+      - public
+  - concern: "更新或禁用后缓存仍返回旧内容"
+    impact: "错误目标或已下线页面继续可访问"
+    strategy: "写前 DEL，提交后 SET 新值或再次 DEL。读回填使用 NX 避免慢读覆盖新写，10m TTL 兜底"
+    affected_modules:
+      - management
+      - foundation
+      - public
+  - concern: "Redis 不可用"
+    impact: "缓存命中率下降，公共流量回落到 MySQL"
+    strategy: "Redis 错误不阻断请求，GET 和 SET 失败都回源 MySQL，输出缓存错误告警"
+    affected_modules:
+      - public
+  - concern: "旧短链接口切换失败"
+    impact: "已分发链接不可用"
+    strategy: "先导入和验收，再切流，保留旧 8091 服务与 links.json 作为回滚路径"
+    affected_modules:
+      - delivery
+
+evolvability:
+  irreversible_decisions:
+    - decision: "公共短码采用全局唯一命名空间"
+      reversibility: irreversible
+      note: "公开发布后调整命名空间需要改 URL，发布前需确认"
+    - decision: "code 与 kind 创建后不可修改"
+      reversibility: reversible
+      note: "可另建新链接，避免旧 URL 语义漂移"
+  tech_debt:
+    - "首版没有点击统计、过期时间、密码保护和缓存预热，这些能力可在 LinkKind 和 Link 字段上扩展"
+    - "首版缓存完整 HTML 内容，单条上限 1 MiB。上线后按 Redis 内存、命中率和响应耗时决定是否启用压缩或分层缓存"
+  operability:
+    deployment: "platform-shortlink 容器，HTTP 7208，gRPC 8208，host network"
+    monitoring: "healthz、Redis cache hit/miss/error、Kratos 访问日志、业务错误日志、Gateway 状态码和数据库慢 SQL"
+    diagnostics: "按 id、code、kind 定位记录，日志不输出完整 content 和敏感查询串"
+
+migration:
+  deployment_order:
+    - "在 Manager 增加 shortlink 应用并执行短链数据库建表"
+    - "部署 platform-shortlink，不接公开域名"
+    - "运行 links.json 一次性导入并生成冲突报告"
+    - "配置 Gateway 管理 API 路由并完成 CRUD 联调"
+    - "配置 dzurl.com 公共路由，灰度切流"
+    - "观察稳定后停止旧 8091 systemd 服务"
+  transition_strategy: "新服务和旧 8091 并行运行。公共域名先小流量切到新服务，旧 links.json 与 systemd 单元保留到验收完成。"
+  rollback_plan:
+    - step: "应用种子与数据库建表"
+      rollback_action: "删除空 shortlink 表并停用 shortlink 应用，旧服务不依赖该库"
+    - step: "部署新服务"
+      rollback_action: "停止 platform-shortlink，公开流量仍在旧服务"
+    - step: "导入旧映射"
+      rollback_action: "导入工具只写短链库，旧 links.json 不受影响"
+    - step: "切换 dzurl.com"
+      rollback_action: "Nginx 或 Gateway 指回 127.0.0.1:8091"
+    - step: "停止旧服务"
+      rollback_action: "重新启动 psou-shortlink.service"
+  canary_strategy: "先选 3 个旧短码和新 HTML 样例在测试域名验证，再切 dzurl.com。出现 404 或目标错误时立即回切 8091。"

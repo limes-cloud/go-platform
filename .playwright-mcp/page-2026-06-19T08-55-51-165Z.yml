@@ -1,0 +1,159 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - link "Skip to content" [ref=e4] [cursor=pointer]:
+      - /url: "#start-of-content"
+    - banner [ref=e6]:
+      - heading "Navigation Menu" [level=2] [ref=e7]
+      - generic [ref=e8]:
+        - link "Homepage" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - img [ref=e11]
+        - generic [ref=e13]:
+          - navigation "Global" [ref=e16]:
+            - list [ref=e17]:
+              - listitem [ref=e18]:
+                - button "Platform" [ref=e20] [cursor=pointer]:
+                  - text: Platform
+                  - img [ref=e21]
+              - listitem [ref=e23]:
+                - button "Solutions" [ref=e25] [cursor=pointer]:
+                  - text: Solutions
+                  - img [ref=e26]
+              - listitem [ref=e28]:
+                - button "Resources" [ref=e30] [cursor=pointer]:
+                  - text: Resources
+                  - img [ref=e31]
+              - listitem [ref=e33]:
+                - button "Open Source" [ref=e35] [cursor=pointer]:
+                  - text: Open Source
+                  - img [ref=e36]
+              - listitem [ref=e38]:
+                - button "Enterprise" [ref=e40] [cursor=pointer]:
+                  - text: Enterprise
+                  - img [ref=e41]
+              - listitem [ref=e43]:
+                - link "Pricing" [ref=e44] [cursor=pointer]:
+                  - /url: https://github.com/pricing
+                  - generic [ref=e45]: Pricing
+          - generic [ref=e46]:
+            - button "Search or jump to…" [ref=e49] [cursor=pointer]:
+              - img [ref=e51]
+            - link "Sign in" [ref=e54] [cursor=pointer]:
+              - /url: /login?return_to=https%3A%2F%2Fgithub.com%2F6tail%2Flunar-java%2Ffind%2Fmaster
+            - link "Sign up" [ref=e55] [cursor=pointer]:
+              - /url: /signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E%2Ftree%2Ffind&source=header-repo&source_repo=6tail%2Flunar-java
+            - button "Appearance settings" [ref=e58] [cursor=pointer]:
+              - img
+  - main [ref=e62]:
+    - generic [ref=e63]:
+      - generic [ref=e64]:
+        - generic [ref=e66]:
+          - img [ref=e67]
+          - link "6tail" [ref=e70] [cursor=pointer]:
+            - /url: /6tail
+          - generic [ref=e71]: /
+          - strong [ref=e72]:
+            - link "lunar-java" [ref=e73] [cursor=pointer]:
+              - /url: /6tail/lunar-java
+          - generic [ref=e74]: Public
+        - generic [ref=e75]:
+          - list:
+            - listitem [ref=e76]:
+              - link "You must be signed in to change notification settings" [ref=e77] [cursor=pointer]:
+                - /url: /login?return_to=%2F6tail%2Flunar-java
+                - img [ref=e78]
+                - text: Notifications
+            - listitem [ref=e80]:
+              - link "Fork 207" [ref=e81] [cursor=pointer]:
+                - /url: /login?return_to=%2F6tail%2Flunar-java
+                - img [ref=e82]
+                - text: Fork
+                - generic "207" [ref=e84]
+            - listitem [ref=e85]:
+              - link "You must be signed in to star a repository" [ref=e87] [cursor=pointer]:
+                - /url: /login?return_to=%2F6tail%2Flunar-java
+                - img [ref=e88]
+                - text: Star
+                - generic "953 users starred this repository" [ref=e90]: "953"
+      - navigation "Repository" [ref=e91]:
+        - list [ref=e92]:
+          - listitem [ref=e93]:
+            - link "Code" [ref=e94] [cursor=pointer]:
+              - /url: /6tail/lunar-java
+              - img [ref=e95]
+              - generic [ref=e97]: Code
+          - listitem [ref=e98]:
+            - link "Issues 39" [ref=e99] [cursor=pointer]:
+              - /url: /6tail/lunar-java/issues
+              - img [ref=e100]
+              - generic [ref=e103]: Issues
+              - generic "39" [ref=e104]
+          - listitem [ref=e105]:
+            - link "Pull requests" [ref=e106] [cursor=pointer]:
+              - /url: /6tail/lunar-java/pulls
+              - img [ref=e107]
+              - generic [ref=e109]: Pull requests
+          - listitem [ref=e110]:
+            - link "Actions" [ref=e111] [cursor=pointer]:
+              - /url: /6tail/lunar-java/actions
+              - img [ref=e112]
+              - generic [ref=e114]: Actions
+          - listitem [ref=e115]:
+            - link "Projects" [ref=e116] [cursor=pointer]:
+              - /url: /6tail/lunar-java/projects
+              - img [ref=e117]
+              - generic [ref=e119]: Projects
+          - listitem [ref=e120]:
+            - link "Security and quality" [ref=e121] [cursor=pointer]:
+              - /url: /6tail/lunar-java/security
+              - img [ref=e122]
+              - generic [ref=e124]: Security and quality
+          - listitem [ref=e125]:
+            - link "Insights" [ref=e126] [cursor=pointer]:
+              - /url: /6tail/lunar-java/pulse
+              - img [ref=e127]
+              - generic [ref=e129]: Insights
+    - generic [ref=e133]:
+      - generic [ref=e134]:
+        - generic [ref=e135]:
+          - link "lunar-java" [ref=e137] [cursor=pointer]:
+            - /url: /6tail/lunar-java
+          - text: /
+        - combobox "The name of the file to navigate to." [expanded] [active] [ref=e138]
+      - listbox [ref=e140]
+  - contentinfo [ref=e141]:
+    - heading "Footer" [level=2] [ref=e142]
+    - generic [ref=e143]:
+      - generic [ref=e144]:
+        - link "GitHub Homepage" [ref=e145] [cursor=pointer]:
+          - /url: https://github.com
+          - img [ref=e146]
+        - generic [ref=e148]: © 2026 GitHub, Inc.
+      - navigation "Footer" [ref=e149]:
+        - heading "Footer navigation" [level=3] [ref=e150]
+        - list "Footer navigation" [ref=e151]:
+          - listitem [ref=e152]:
+            - link "Terms" [ref=e153] [cursor=pointer]:
+              - /url: https://docs.github.com/site-policy/github-terms/github-terms-of-service
+          - listitem [ref=e154]:
+            - link "Privacy" [ref=e155] [cursor=pointer]:
+              - /url: https://docs.github.com/site-policy/privacy-policies/github-privacy-statement
+          - listitem [ref=e156]:
+            - link "Security" [ref=e157] [cursor=pointer]:
+              - /url: https://github.com/security
+          - listitem [ref=e158]:
+            - link "Status" [ref=e159] [cursor=pointer]:
+              - /url: https://www.githubstatus.com/
+          - listitem [ref=e160]:
+            - link "Community" [ref=e161] [cursor=pointer]:
+              - /url: https://github.community/
+          - listitem [ref=e162]:
+            - link "Docs" [ref=e163] [cursor=pointer]:
+              - /url: https://docs.github.com/
+          - listitem [ref=e164]:
+            - link "Contact" [ref=e165] [cursor=pointer]:
+              - /url: https://support.github.com?tags=dotcom-footer
+          - listitem [ref=e166]:
+            - button "Manage cookies" [ref=e168] [cursor=pointer]
+          - listitem [ref=e169]:
+            - button "Do not share my personal information" [ref=e171] [cursor=pointer]

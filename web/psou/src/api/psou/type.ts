@@ -2,15 +2,39 @@ export interface SearchResourcesRequest {
   keyword: string
 }
 
+export type LinkCheckState = 'ok' | 'bad' | 'locked' | 'uncertain' | 'unsupported' | 'invalid'
+
+export interface SearchLinkCheck {
+  state: LinkCheckState | 'pending'
+  summary: string
+}
+
 export interface SearchResultItem {
   platform: string
   title: string
   token: string
   source: string
+  check?: SearchLinkCheck
 }
 
 export interface SearchResourcesReply {
   list: SearchResultItem[]
+}
+
+export interface CheckLinksRequest {
+  tokens: string[]
+}
+
+export interface CheckLinkItem {
+  token: string
+  platform: string
+  state: LinkCheckState
+  reason: string
+  summary: string
+}
+
+export interface CheckLinksReply {
+  items: CheckLinkItem[]
 }
 
 export interface TransferResourceRequest {
@@ -26,7 +50,7 @@ export type ChannelId = 'film' | 'music' | 'game' | 'software' | 'course' | 'doc
 
 export type CoverTone = 'blue' | 'teal' | 'gold' | 'rose' | 'violet' | 'indigo'
 
-export type ResourcePlatform = 'quark' | 'baidu' | 'xunlei'
+export type ResourcePlatform = 'quark' | 'baidu' | 'uc' | 'xunlei'
 
 export interface Category {
   id: number
@@ -47,6 +71,8 @@ export interface Resource {
   summary: string
   description?: string
   cover: string
+  preview?: string[]
+  manual?: string
   tags: string[]
   score: number | null
   updatedAt: number

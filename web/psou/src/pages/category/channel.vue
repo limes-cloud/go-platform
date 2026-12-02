@@ -15,6 +15,7 @@ import {
   goBackOrRoute,
   openHomePage,
   openSearchPage,
+  openSearchResultPage,
   PSOU_ROUTES,
   syncCatalogQuery,
 } from '@/library/navigation'
@@ -94,8 +95,7 @@ function goHome() {
 }
 
 function submitSearch(value: string) {
-  catalog.setSearchKeyword(value)
-  openSearchPage()
+  openSearchResultPage(value)
 }
 </script>
 
@@ -109,7 +109,6 @@ function submitSearch(value: string) {
     :topbar-fade-start="100"
     :catalog-nodes="catalogNodes"
     :active-catalog-id="selectedCatalogId"
-    :search-keyword="catalog.searchKeyword"
     @home="goHome"
     @select-catalog="selectCatalog"
     @search="submitSearch"

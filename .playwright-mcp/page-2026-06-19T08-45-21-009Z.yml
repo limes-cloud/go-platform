@@ -1,0 +1,272 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - link "Skip to content" [ref=e4] [cursor=pointer]:
+      - /url: "#start-of-content"
+    - banner [ref=e6]:
+      - heading "Navigation Menu" [level=2] [ref=e7]
+      - generic [ref=e8]:
+        - link "Homepage" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - img [ref=e11]
+        - generic [ref=e13]:
+          - navigation "Global" [ref=e16]:
+            - list [ref=e17]:
+              - listitem [ref=e18]:
+                - button "Platform" [ref=e20] [cursor=pointer]:
+                  - text: Platform
+                  - img [ref=e21]
+              - listitem [ref=e23]:
+                - button "Solutions" [ref=e25] [cursor=pointer]:
+                  - text: Solutions
+                  - img [ref=e26]
+              - listitem [ref=e28]:
+                - button "Resources" [ref=e30] [cursor=pointer]:
+                  - text: Resources
+                  - img [ref=e31]
+              - listitem [ref=e33]:
+                - button "Open Source" [ref=e35] [cursor=pointer]:
+                  - text: Open Source
+                  - img [ref=e36]
+              - listitem [ref=e38]:
+                - button "Enterprise" [ref=e40] [cursor=pointer]:
+                  - text: Enterprise
+                  - img [ref=e41]
+              - listitem [ref=e43]:
+                - link "Pricing" [ref=e44] [cursor=pointer]:
+                  - /url: https://github.com/pricing
+                  - generic [ref=e45]: Pricing
+          - generic [ref=e46]:
+            - button "Search or jump to…" [ref=e49] [cursor=pointer]:
+              - img [ref=e51]
+            - generic [ref=e53]:
+              - link "Sign in" [ref=e54] [cursor=pointer]:
+                - /url: /login?return_to=https%3A%2F%2Fgithub.com%2F6tail%2Ftyme4go%2Ftree%2Fmain
+              - generic [ref=e56]:
+                - heading "Sign in to GitHub" [level=4] [ref=e57]
+                - generic [ref=e58]:
+                  - text: Username or email address
+                  - textbox "Username or email address" [active] [ref=e59]
+                  - generic [ref=e60]:
+                    - text: Password
+                    - textbox "Password" [ref=e61]
+                    - link "Forgot password?" [ref=e62] [cursor=pointer]:
+                      - /url: /password_reset
+                    - button "Sign in" [ref=e63] [cursor=pointer]
+                - link "or continue with other methods" [ref=e66] [cursor=pointer]:
+                  - /url: /login?return_to=https%3A%2F%2Fgithub.com%2F6tail%2Ftyme4go%2Ftree%2Fmain
+                  - generic [ref=e68]: or continue with other methods
+            - link "Sign up" [ref=e69] [cursor=pointer]:
+              - /url: /signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F6tail%2Ftyme4go%2Ftree%2Fmain&source=header
+            - button "Appearance settings" [ref=e72] [cursor=pointer]:
+              - img
+  - main [ref=e75]:
+    - img "404 “This is not the web page you are looking for”" [ref=e79]
+    - generic [ref=e80]:
+      - search [ref=e81]:
+        - generic [ref=e82]: "Find code, projects, and people on GitHub:"
+        - generic [ref=e83]:
+          - textbox "Find code, projects, and people on GitHub:" [ref=e84]
+          - button "Search" [ref=e85] [cursor=pointer]
+      - generic [ref=e86]:
+        - link "Contact Support" [ref=e87] [cursor=pointer]:
+          - /url: https://support.github.com?tags=dotcom-404
+        - text: —
+        - link "GitHub Status" [ref=e88] [cursor=pointer]:
+          - /url: https://githubstatus.com
+        - text: —
+        - link "@githubstatus" [ref=e89] [cursor=pointer]:
+          - /url: https://x.com/githubstatus
+  - contentinfo [ref=e93]:
+    - heading "Site-wide Links" [level=2] [ref=e94]
+    - generic [ref=e96]:
+      - region "The developer newsletter" [ref=e97]:
+        - link "Go to GitHub homepage" [ref=e98] [cursor=pointer]:
+          - /url: /
+          - img [ref=e99]
+        - heading "The developer newsletter" [level=3] [ref=e101]: The developer newsletter
+        - paragraph [ref=e103]: Get tips, technical guides, and best practices. Twice a month. Right in your inbox.
+        - link "Subscribe" [ref=e104] [cursor=pointer]:
+          - /url: /newsletter
+          - generic [ref=e106]: Subscribe
+      - generic [ref=e107]:
+        - navigation "Platform" [ref=e108]:
+          - heading "Platform" [level=3] [ref=e109]
+          - list [ref=e110]:
+            - listitem [ref=e111]:
+              - link "Features" [ref=e112] [cursor=pointer]:
+                - /url: /features
+            - listitem [ref=e113]:
+              - link "Enterprise" [ref=e114] [cursor=pointer]:
+                - /url: /enterprise
+            - listitem [ref=e115]:
+              - link "Copilot" [ref=e116] [cursor=pointer]:
+                - /url: /features/copilot
+            - listitem [ref=e117]:
+              - link "AI" [ref=e118] [cursor=pointer]:
+                - /url: /features/ai
+            - listitem [ref=e119]:
+              - link "Security" [ref=e120] [cursor=pointer]:
+                - /url: /security
+            - listitem [ref=e121]:
+              - link "Pricing" [ref=e122] [cursor=pointer]:
+                - /url: /pricing
+            - listitem [ref=e123]:
+              - link "Team" [ref=e124] [cursor=pointer]:
+                - /url: /team
+            - listitem [ref=e125]:
+              - link "Resources" [ref=e126] [cursor=pointer]:
+                - /url: https://resources.github.com
+            - listitem [ref=e127]:
+              - link "Roadmap" [ref=e128] [cursor=pointer]:
+                - /url: /github/roadmap
+            - listitem [ref=e129]:
+              - link "Compare GitHub" [ref=e130] [cursor=pointer]:
+                - /url: /resources/articles/devops-tools-comparison
+        - navigation "Ecosystem" [ref=e131]:
+          - heading "Ecosystem" [level=3] [ref=e132]
+          - list [ref=e133]:
+            - listitem [ref=e134]:
+              - link "Developer API" [ref=e135] [cursor=pointer]:
+                - /url: https://docs.github.com/get-started/exploring-integrations/about-building-integrations
+            - listitem [ref=e136]:
+              - link "Partners" [ref=e137] [cursor=pointer]:
+                - /url: https://partner.github.com
+            - listitem [ref=e138]:
+              - link "Education" [ref=e139] [cursor=pointer]:
+                - /url: /edu
+            - listitem [ref=e140]:
+              - link "GitHub CLI" [ref=e141] [cursor=pointer]:
+                - /url: https://cli.github.com
+            - listitem [ref=e142]:
+              - link "GitHub Desktop" [ref=e143] [cursor=pointer]:
+                - /url: https://desktop.github.com
+            - listitem [ref=e144]:
+              - link "GitHub Mobile" [ref=e145] [cursor=pointer]:
+                - /url: /mobile
+            - listitem [ref=e146]:
+              - link "GitHub Marketplace" [ref=e147] [cursor=pointer]:
+                - /url: /marketplace
+            - listitem [ref=e148]:
+              - link "MCP Registry" [ref=e149] [cursor=pointer]:
+                - /url: /mcp
+        - navigation "Support" [ref=e150]:
+          - heading "Support" [level=3] [ref=e151]
+          - list [ref=e152]:
+            - listitem [ref=e153]:
+              - link "Docs" [ref=e154] [cursor=pointer]:
+                - /url: https://docs.github.com
+            - listitem [ref=e155]:
+              - link "Community Forum" [ref=e156] [cursor=pointer]:
+                - /url: https://github.community
+            - listitem [ref=e157]:
+              - link "Professional Services" [ref=e158] [cursor=pointer]:
+                - /url: https://services.github.com
+            - listitem [ref=e159]:
+              - link "Premium Support" [ref=e160] [cursor=pointer]:
+                - /url: /enterprise/premium-support
+            - listitem [ref=e161]:
+              - link "Skills" [ref=e162] [cursor=pointer]:
+                - /url: https://skills.github.com
+            - listitem [ref=e163]:
+              - link "Status" [ref=e164] [cursor=pointer]:
+                - /url: https://www.githubstatus.com
+            - listitem [ref=e165]:
+              - link "Contact GitHub" [ref=e166] [cursor=pointer]:
+                - /url: https://support.github.com?tags=dotcom-footer
+            - listitem [ref=e167]:
+              - link "What is Git?" [ref=e168] [cursor=pointer]:
+                - /url: /git-guides
+            - listitem [ref=e169]:
+              - link "Sitemap" [ref=e170] [cursor=pointer]:
+                - /url: /sitemap
+        - navigation "Company" [ref=e171]:
+          - heading "Company" [level=3] [ref=e172]
+          - list [ref=e173]:
+            - listitem [ref=e174]:
+              - link "About" [ref=e175] [cursor=pointer]:
+                - /url: /about
+            - listitem [ref=e176]:
+              - link "Why GitHub" [ref=e177] [cursor=pointer]:
+                - /url: /why-github
+            - listitem [ref=e178]:
+              - link "Customer Stories" [ref=e179] [cursor=pointer]:
+                - /url: /customer-stories?type=enterprise
+            - listitem [ref=e180]:
+              - link "Blog" [ref=e181] [cursor=pointer]:
+                - /url: https://github.blog
+            - listitem [ref=e182]:
+              - link "The ReadME Project" [ref=e183] [cursor=pointer]:
+                - /url: /readme
+            - listitem [ref=e184]:
+              - link "Careers" [ref=e185] [cursor=pointer]:
+                - /url: https://github.careers
+            - listitem [ref=e186]:
+              - link "Newsroom" [ref=e187] [cursor=pointer]:
+                - /url: /newsroom
+            - listitem [ref=e188]:
+              - link "Inclusion" [ref=e189] [cursor=pointer]:
+                - /url: /about/diversity
+            - listitem [ref=e190]:
+              - link "Social Impact" [ref=e191] [cursor=pointer]:
+                - /url: https://socialimpact.github.com
+            - listitem [ref=e192]:
+              - link "Shop" [ref=e193] [cursor=pointer]:
+                - /url: https://shop.github.com
+    - generic [ref=e195]:
+      - navigation "Legal and Resource Links" [ref=e196]:
+        - list [ref=e197]:
+          - listitem [ref=e198]:
+            - time [ref=e199]: © 2026 GitHub, Inc.
+          - listitem [ref=e200]:
+            - link "Terms" [ref=e201] [cursor=pointer]:
+              - /url: https://docs.github.com/site-policy/github-terms/github-terms-of-service
+          - listitem [ref=e202]:
+            - link "Privacy" [ref=e203] [cursor=pointer]:
+              - /url: https://docs.github.com/site-policy/privacy-policies/github-privacy-statement
+          - listitem [ref=e204]:
+            - button "Manage cookies" [ref=e206] [cursor=pointer]
+          - listitem [ref=e207]:
+            - button "Do not share my personal information" [ref=e209] [cursor=pointer]
+      - generic [ref=e210]:
+        - navigation "GitHub's Social Media Links" [ref=e211]:
+          - list [ref=e212]:
+            - listitem [ref=e213]:
+              - link "GitHub on LinkedIn" [ref=e214] [cursor=pointer]:
+                - /url: https://www.linkedin.com/company/github
+                - img [ref=e215]
+                - generic [ref=e217]: GitHub on LinkedIn
+            - listitem [ref=e218]:
+              - link "GitHub on Instagram" [ref=e219] [cursor=pointer]:
+                - /url: https://www.instagram.com/github
+                - img [ref=e220]
+                - generic [ref=e222]: GitHub on Instagram
+            - listitem [ref=e223]:
+              - link "GitHub on YouTube" [ref=e224] [cursor=pointer]:
+                - /url: https://www.youtube.com/github
+                - img [ref=e225]
+                - generic [ref=e227]: GitHub on YouTube
+            - listitem [ref=e228]:
+              - link "GitHub on X" [ref=e229] [cursor=pointer]:
+                - /url: https://x.com/github
+                - img [ref=e230]
+                - generic [ref=e232]: GitHub on X
+            - listitem [ref=e233]:
+              - link "GitHub on TikTok" [ref=e234] [cursor=pointer]:
+                - /url: https://www.tiktok.com/@github
+                - img [ref=e235]
+                - generic [ref=e237]: GitHub on TikTok
+            - listitem [ref=e238]:
+              - link "GitHub on Twitch" [ref=e239] [cursor=pointer]:
+                - /url: https://www.twitch.tv/github
+                - img [ref=e240]
+                - generic [ref=e242]: GitHub on Twitch
+            - listitem [ref=e243]:
+              - link "GitHub’s organization on GitHub" [ref=e244] [cursor=pointer]:
+                - /url: https://github.com/github
+                - img [ref=e245]
+                - generic [ref=e247]: GitHub’s organization on GitHub
+        - button "English - Select language" [ref=e249] [cursor=pointer]:
+          - generic [ref=e253]:
+            - img [ref=e254]
+            - generic [ref=e256]: English
+          - img [ref=e258]

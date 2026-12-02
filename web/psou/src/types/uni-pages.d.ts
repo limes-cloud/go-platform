@@ -9,6 +9,7 @@ type _LocationUrl =
   "/pages/category/detail" |
   "/pages/category/index" |
   "/pages/resource/detail" |
+  "/pages/search/detail" |
   "/pages/search/index";
 
 interface NavigateToOptions {

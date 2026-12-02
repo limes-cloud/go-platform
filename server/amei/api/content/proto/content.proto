@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package amei.api.content;
+
+import "validate/validate.proto";
+
+option go_package = "github.com/limes-cloud/amei/api/content;content";
+
+message ContentCategoryItem {
+  uint64 id = 1;
+  string name = 2;
+  int64 createdAt = 3;
+  int64 updatedAt = 4;
+}
+
+message ContentItem {
+  uint64 id = 1;
+  uint64 categoryId = 2;
+  string title = 3;
+  string cover = 4;
+  string text = 5;
+  string video = 6;
+  int32 status = 7;
+  int64 createdAt = 8;
+  int64 updatedAt = 9;
+}
+
+message GetContentCategoryRequest {
+  uint64 categoryId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message GetContentCategoryResponse {
+  ContentCategoryItem category = 1;
+}
+
+message ListContentCategoryRequest {
+  uint32 page = 1 [(validate.rules).uint32.gt = 0];
+  uint32 pageSize = 2 [(validate.rules).uint32 = {
+    gt: 0
+    lte: 200
+  }];
+  optional string name = 3 [(validate.rules).string.max_len = 128];
+}
+
+message ListContentCategoryResponse {
+  uint32 total = 1;
+  repeated ContentCategoryItem list = 2;
+}
+
+message CreateContentCategoryRequest {
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 128}];
+}
+
+message CreateContentCategoryResponse {
+  uint64 id = 1;
+}
+
+message UpdateContentCategoryRequest {
+  uint64 id = 1 [(validate.rules).uint64.gt = 0];
+  string name = 2 [(validate.rules).string = {min_len: 1, max_len: 128}];
+}
+
+message UpdateContentCategoryResponse {}
+
+message DeleteContentCategoryRequest {
+  uint64 categoryId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message DeleteContentCategoryResponse {}
+
+message GetContentRequest {
+  uint64 contentId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message GetContentResponse {
+  ContentItem content = 1;
+}
+
+message ListContentRequest {
+  uint32 page = 1 [(validate.rules).uint32.gt = 0];
+  uint32 pageSize = 2 [(validate.rules).uint32 = {
+    gt: 0
+    lte: 200
+  }];
+  optional uint64 categoryId = 3;
+  optional int32 status = 4;
+  optional string keyword = 5 [(validate.rules).string.max_len = 128];
+}
+
+message ListContentResponse {
+  uint32 total = 1;
+  repeated ContentItem list = 2;
+}
+
+message CreateContentRequest {
+  uint64 categoryId = 1 [(validate.rules).uint64.gt = 0];
+  string title = 2 [(validate.rules).string = {min_len: 1, max_len: 255}];
+  string cover = 3 [(validate.rules).string.max_len = 1024];
+  string text = 4 [(validate.rules).string.min_len = 1];
+  string video = 5 [(validate.rules).string.max_len = 1024];
+  int32 status = 6;
+}
+
+message CreateContentResponse {
+  uint64 id = 1;
+}
+
+message UpdateContentRequest {
+  uint64 id = 1 [(validate.rules).uint64.gt = 0];
+  optional uint64 categoryId = 2;
+  optional string title = 3 [(validate.rules).string = {min_len: 1, max_len: 255}];
+  optional string cover = 4 [(validate.rules).string.max_len = 1024];
+  optional string text = 5 [(validate.rules).string.min_len = 1];
+  optional string video = 6 [(validate.rules).string.max_len = 1024];
+  optional int32 status = 7;
+}
+
+message UpdateContentResponse {}
+
+message DeleteContentRequest {
+  uint64 contentId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message DeleteContentResponse {}

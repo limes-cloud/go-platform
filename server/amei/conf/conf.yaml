@@ -1,0 +1,86 @@
+server:
+  http:
+    host: 0.0.0.0
+    port: 7207
+    timeout: 30s
+    formatResponse: true
+    marshal:
+      emitUnpopulated: true
+      useProtoNames: true
+    cors:
+      allowCredentials: false
+      allowOrigins: ["*"]
+      allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+      allowHeaders: ["Content-Type", "Content-Length", "Authorization", "X-App-Key"]
+      exposeHeaders: ["Content-Length", "Access-Control-Allow-Headers"]
+  grpc:
+    host: 0.0.0.0
+    port: 8207
+    timeout: 10s
+
+client:
+  - server: Manager
+    type: direct
+    backends:
+      - target: ${MANAGER_GRPC_TARGET:127.0.0.1:8202}
+    signature:
+      enable: true
+      ak: amei
+      sk: ${AMEI_SIGN_SK:amei}
+
+database:
+  - enable: true
+    name: system
+    drive: mysql
+    autoCreate: false
+    connect:
+      username: ${MYSQL_USER:root}
+      password: ${MYSQL_PASSWORD:root}
+      host: ${MYSQL_HOST:127.0.0.1}
+      port: ${MYSQL_PORT:3306}
+      dbName: ${MYSQL_DATABASE:amei}
+      option: ?charset=utf8mb4&parseTime=True&loc=Local
+    config:
+      initializer:
+        enable: false
+      transformError:
+        enable: true
+      maxLifetime: 2h
+      maxOpenConn: 20
+      maxIdleConn: 10
+      logLevel: 4
+      slowThreshold: 2s
+
+redis:
+  - enable: true
+    name: cache
+    host: ${REDIS_ADDR:127.0.0.1:6379}
+    password: ${REDIS_PASSWORD:}
+    db: 0
+
+log:
+  level: 0
+  caller: true
+  output:
+    - stdout
+
+pool:
+  size: 1000
+  expiryDuration: 10s
+  preAlloc: false
+  maxBlockingTasks: 100
+  nonblocking: false
+
+business:
+  account:
+    appKey: ${AMEI_APP_KEY:manager}
+    probe:
+      enabled: ${AMEI_ACCOUNT_PROBE_ENABLED:false}
+      interval: ${AMEI_ACCOUNT_PROBE_INTERVAL:10m}
+      batch: ${AMEI_ACCOUNT_PROBE_BATCH:100}
+      concurrency: ${AMEI_ACCOUNT_PROBE_CONCURRENCY:4}
+    channelProbe:
+      enabled: ${AMEI_CHANNEL_PROBE_ENABLED:true}
+      interval: ${AMEI_CHANNEL_PROBE_INTERVAL:10m}
+      batch: ${AMEI_CHANNEL_PROBE_BATCH:100}
+      concurrency: ${AMEI_CHANNEL_PROBE_CONCURRENCY:4}

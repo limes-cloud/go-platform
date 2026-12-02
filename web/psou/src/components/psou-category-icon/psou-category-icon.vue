@@ -56,6 +56,7 @@ watch(() => props.icon, () => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  border-radius: 4px;
   line-height: 0;
 }
 </style>

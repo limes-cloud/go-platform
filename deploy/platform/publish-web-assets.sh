@@ -103,6 +103,49 @@ REMOTE
   rm -rf "$tmp"
 }
 
+publish_psou_static() {
+  local src="$HERE/web/client/static"
+  local web_dir="$PSOU_WEB_REMOTE_DIR"
+  local tmp
+  [[ -d "$src" ]] || die "psou: $src not found; run ./build-web.sh first"
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/publish-psou-static.XXXXXX")"
+
+  local -a tar_opts=()
+  if tar --no-xattrs -cf /dev/null --files-from /dev/null 2>/dev/null; then
+    tar_opts+=(--no-xattrs)
+  fi
+  COPYFILE_DISABLE=1 tar "${tar_opts[@]}" -czf "$tmp/static.tgz" -C "$src" .
+  rs push "$WEB_ASSET_WEB_NODE" "$tmp/static.tgz" "/tmp/psou-static.tgz" --overwrite >/dev/null
+
+  cat > "$tmp/remote.sh" <<REMOTE
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT='${web_dir}'
+TARGET="\$ROOT/static"
+INCOMING="\$ROOT/static.incoming.\$(date +%Y%m%d%H%M%S)"
+BACKUP="\$ROOT/../static-backups/static.backup.\$(date +%Y%m%d%H%M%S)"
+[ -d "\$TARGET" ] || { echo "missing \$TARGET" >&2; exit 1; }
+OWNER=\$(stat -c '%u:%g' "\$TARGET")
+MODE=\$(stat -c '%a' "\$TARGET")
+mkdir -p "\$(dirname "\$BACKUP")"
+mkdir -p "\$INCOMING"
+tar -xzf /tmp/psou-static.tgz -C "\$INCOMING"
+chown -R "\$OWNER" "\$INCOMING"
+chmod "\$MODE" "\$INCOMING"
+mv "\$TARGET" "\$BACKUP"
+if ! mv "\$INCOMING" "\$TARGET"; then
+  mv "\$BACKUP" "\$TARGET"
+  exit 1
+fi
+echo "static backup: \$BACKUP"
+echo "static installed: \$TARGET"
+REMOTE
+
+  rs push "$WEB_ASSET_WEB_NODE" "$tmp/remote.sh" "/tmp/publish-psou-static.sh" --overwrite >/dev/null
+  rs shell "$WEB_ASSET_WEB_NODE" "bash /tmp/publish-psou-static.sh" --timeout 120
+  rm -rf "$tmp"
+}
+
 rewrite_index() {
   local site="$1" src="$2" web_dir="$3" service="$4" marker="$5"
   local tmp
@@ -146,7 +189,10 @@ REMOTE
 
 smoke_check() {
   local site="$1" page="$2" asset
-  asset="$(curl -fsS --max-time 20 "$page/" 2>/dev/null | grep -oE "${WEB_ASSET_ORIGIN}/assets/[^\"']+" | head -1 || true)"
+  asset="$(curl -fsS --max-time 20 \
+    -A 'Mozilla/5.0 Chrome/157' \
+    -H 'Accept: text/html' \
+    "$page/" 2>/dev/null | grep -oE "${WEB_ASSET_ORIGIN}/assets/[^\"']+" | head -1 || true)"
   if [[ -z "$asset" ]]; then
     echo "warn: $site 首页未引用 $WEB_ASSET_ORIGIN/assets/，请检查 index.html" >&2
     return 0
@@ -167,6 +213,7 @@ publish_admin() {
 publish_psou() {
   echo "==> publish psou-web assets"
   publish_assets psou "$HERE/web/client"
+  publish_psou_static
   rewrite_index psou "$HERE/web/client" "$PSOU_WEB_REMOTE_DIR" "$PSOU_WEB_SERVICE" '<!--__PSOU_WEB_CONFIG__-->'
   smoke_check psou "${PSOU_WEB_PUBLIC_URL:-}"
 }

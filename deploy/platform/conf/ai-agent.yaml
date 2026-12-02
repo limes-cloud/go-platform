@@ -57,6 +57,9 @@ database:
       dbName: "${PLATFORM_AI_AGENT_DB_NAME:ai_agent}"
       option: ?charset=utf8mb4&parseTime=True&loc=Local
     config:
+      # 容器启动时宿主 IP 可能还没同步到 DB 白名单，连接失败按 connectRetry 重试
+      connectRetry: "${PLATFORM_DB_CONNECT_RETRY:30}"
+      connectRetryWait: "${PLATFORM_DB_CONNECT_RETRY_WAIT:2s}"
       transformError:
         enable: true
       initializer:
@@ -73,6 +76,8 @@ redis:
     enable: true
     host: "${PLATFORM_REDIS_ADDR:127.0.0.1:6379}"
     password: "${PLATFORM_REDIS_PASSWORD:}"
+    connectRetry: "${PLATFORM_REDIS_CONNECT_RETRY:30}"
+    connectRetryWait: "${PLATFORM_REDIS_CONNECT_RETRY_WAIT:2s}"
 
 pool:
   size: 10000

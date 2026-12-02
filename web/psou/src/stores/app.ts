@@ -54,13 +54,16 @@ export const useAppStore = defineStore('appStore', () => {
 
     try {
       let data: App | undefined
-      data = await InitApp({
-        domain: getCurrentDomain(),
-        appId: getRuntimeAppId(),
-        platform: platform.value,
-      }).catch(() => undefined)
-      if (!data && keyword.value) {
+      if (keyword.value) {
         data = await GetSampleApp({ keyword: keyword.value })
+          .catch(() => undefined)
+      }
+      if (!data) {
+        data = await InitApp({
+          domain: getCurrentDomain(),
+          appId: getRuntimeAppId(),
+          platform: platform.value,
+        }).catch(() => undefined)
       }
       if (data) {
         keyword.value = data.keyword || keyword.value

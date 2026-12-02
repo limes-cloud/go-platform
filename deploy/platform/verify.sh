@@ -8,7 +8,7 @@ FAIL=0
 ok() { echo "[ok]   $*"; }
 bad() { echo "[fail] $*" >&2; FAIL=1; }
 
-for container in platform-manager platform-configure platform-resource platform-gateway platform-cron platform-ai-agent platform-web platform-admin-web; do
+for container in platform-manager platform-configure platform-resource platform-shortlink platform-gateway platform-cron platform-ai-agent platform-web platform-admin-web; do
   status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$container" 2>/dev/null || echo missing)"
   if [[ "$status" == "healthy" || "$status" == "running" ]]; then
     ok "container ${container}: ${status}"
@@ -101,8 +101,10 @@ http_any_check "configure listener" "http://127.0.0.1:7201/"
 http_any_check "resource listener" "http://127.0.0.1:7203/"
 http_any_check "cron listener" "http://127.0.0.1:7204/"
 http_any_check "ai-agent listener" "http://127.0.0.1:7206/"
+http_check "shortlink health" "http://127.0.0.1:7208/healthz" "200"
 http_auth_check "cron gateway auth" "http://127.0.0.1:7200/cron/api/v1/task_groups"
 http_auth_check "ai-agent gateway auth" "http://127.0.0.1:7200/ai-agent/api/models"
+http_auth_check "shortlink gateway auth" "http://127.0.0.1:7200/shortlink/admin/links?page=1&pageSize=1"
 
 if command -v ss >/dev/null 2>&1; then
   LISTEN="$(ss -lnt 2>/dev/null || true)"
@@ -113,7 +115,7 @@ else
 fi
 
 if [[ -n "$LISTEN" ]]; then
-  for port in 7200 7201 8201 7202 8202 7203 8203 7204 8204 7206 8206 7401 7402; do
+  for port in 7200 7201 8201 7202 8202 7203 8203 7204 8204 7206 8206 7208 8208 7401 7402; do
     if grep -Eq "[:.]${port}([[:space:]]|$)" <<<"$LISTEN"; then
       ok "port ${port} listening"
     else

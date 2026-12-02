@@ -1,0 +1,540 @@
+version: "3.0"
+
+meta:
+  topic: user-app-api-docs
+  mode: existing
+  prd_source: "本次会话直接需求；仓库中缺少对应 .prd-gen/output/{topic}/prd.yaml"
+  analysis_source: "go-platform 当前代码、Kratos gRPC/HTTP Server、protobuf registry、validate 扩展和 Manager 授权链路"
+
+global_check:
+  data_structures: true
+  boundary_contracts: true
+  shared_infrastructure: true
+  cross_cutting: true
+
+certainty_map:
+  - decision: "服务启动时通过 protobuf reflection 生成自身完整 API 快照，并全量注册到 Manager"
+    certainty: high
+    strategy: "服务是本进程接口的直接所有者，启动时从实际注册的 service 和 protobuf descriptor 生成快照，避免手写 API 清单"
+  - decision: "使用 grpc.Server.GetServiceInfo 确定本服务真实注册范围"
+    certainty: high
+    strategy: "Kratos grpc.Server 内嵌 google.golang.org/grpc.Server，注册完成后可枚举 service name，再查找 protobuf descriptor"
+  - decision: "Manager 保存完整快照和 operation 索引，不依赖业务服务在线"
+    certainty: high
+    strategy: "快照写 MySQL，查询时读取 Manager 数据并实时叠加用户 App、模块和菜单权限"
+  - decision: "服务注册的是标准化快照，不要求手写 OpenAPI YAML"
+    certainty: high
+    strategy: "从 protoreflect.ServiceDescriptor 和 MethodDescriptor 生成 operation、request schema、response schema"
+  - decision: "Manager 不直接内嵌所有服务的 descriptor"
+    certainty: high
+    strategy: "避免 Manager go.mod 和发布周期被所有业务 API module 绑定"
+  - decision: "注册采用全量替换并携带版本信息"
+    certainty: medium
+    strategy: "同一 module 一次事务替换完整快照；buildTime 用作单调版本，相同 checksum 幂等返回"
+    plan_b: "若版本比较会影响回滚，改为 deploymentId 显式激活快照，旧版本快照保留但标记 inactive"
+  - decision: "首版使用 HTTP annotation 的规范路径"
+    certainty: medium
+    strategy: "menu.api 和 google.api.http 使用同一路径，查询结果先返回规范路径"
+    plan_b: "增加 Gateway alias 映射表或从 gateway route metadata 生成 aliases"
+  - decision: "从 Go 全局 descriptor 反射时不保证包含 SourceCodeInfo"
+    certainty: high
+    strategy: "接口和字段说明使用 RPC、message、field 名称与 validate 规则，构建阶段可选附加 sourceinfo 元数据"
+  - decision: "Kratos 默认 gRPC Server Reflection 不作为 Manager 拉取方式"
+    certainty: high
+    strategy: "虽然 Kratos grpc.NewServer 默认注册 reflection，本方案仍采用服务主动推送完整快照，避免 Manager 依赖业务服务在线"
+
+architecture:
+  data_model:
+    - table: api_document
+      purpose: "保存每个服务模块的完整 API 快照和注册版本"
+      capacity: "首轮七个模块合计约三百个 operation，标准化快照预计 1 到 3 MiB"
+      ddl: |
+        CREATE TABLE IF NOT EXISTS `api_document` (
+          `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+          `module_keyword` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '模块标识',
+          `format` varchar(16) NOT NULL DEFAULT 'protoreflect-v1' COMMENT '快照格式',
+          `build_version` varchar(128) NOT NULL DEFAULT '' COMMENT '服务构建版本',
+          `build_time` bigint NOT NULL DEFAULT 0 COMMENT '构建时间，用于版本顺序',
+          `instance_id` varchar(128) NOT NULL DEFAULT '' COMMENT '最近注册实例',
+          `checksum` char(64) NOT NULL COMMENT '标准化快照 SHA-256',
+          `content` mediumtext NOT NULL COMMENT '标准化快照 JSON',
+          `registered_at` bigint NOT NULL DEFAULT 0 COMMENT '注册时间',
+          `created_at` bigint unsigned NOT NULL DEFAULT 0 COMMENT '创建时间',
+          `updated_at` bigint unsigned NOT NULL DEFAULT 0 COMMENT '更新时间',
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uk_api_document_module` (`module_keyword`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='服务API文档快照';
+      key_decisions:
+        - "module_keyword 对应服务注册菜单时使用的 app.keyword"
+        - "build_time 用于阻止滚动发布中的旧实例覆盖新文档"
+        - "checksum 相同直接幂等返回"
+
+    - table: api_operation
+      purpose: "保存展开后的 operation，用于分页、搜索、菜单对齐和权限过滤"
+      capacity: "与模块 API 数线性增长，首轮约三百行"
+      ddl: |
+        CREATE TABLE IF NOT EXISTS `api_operation` (
+          `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+          `document_id` bigint unsigned NOT NULL COMMENT '文档快照ID',
+          `module_keyword` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '模块标识',
+          `operation_id` varchar(160) NOT NULL DEFAULT '' COMMENT 'operationId',
+          `rpc_full_method` varchar(255) NOT NULL DEFAULT '' COMMENT 'gRPC full method',
+          `method` varchar(12) NOT NULL COMMENT 'HTTP方法',
+          `path` varchar(255) NOT NULL COMMENT 'HTTP路径',
+          `summary` varchar(255) NOT NULL DEFAULT '' COMMENT '接口摘要',
+          `description` text COMMENT '接口说明',
+          `path_parameters_json` json DEFAULT NULL COMMENT 'path参数',
+          `query_parameters_json` json DEFAULT NULL COMMENT 'query参数',
+          `request_body_json` json DEFAULT NULL COMMENT '请求体schema',
+          `responses_json` json DEFAULT NULL COMMENT '响应schema',
+          `schemas_json` mediumtext COMMENT '引用schema闭包',
+          `created_at` bigint unsigned NOT NULL DEFAULT 0 COMMENT '创建时间',
+          `updated_at` bigint unsigned NOT NULL DEFAULT 0 COMMENT '更新时间',
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uk_api_operation_method_path` (`module_keyword`,`method`,`path`),
+          KEY `idx_api_operation_document` (`document_id`),
+          KEY `idx_api_operation_id` (`operation_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='API操作索引';
+      key_decisions:
+        - "完整快照和 operation 在同一事务内更新"
+        - "schemas_json 保存 operation 引用闭包，避免详情查询重复遍历 descriptor"
+
+  external_interfaces:
+    - name: "服务全量注册API快照"
+      direction: inbound
+      format: "Kratos HTTP + gRPC"
+      schema: |
+        POST /manager/api/api-document/register
+        {
+          "moduleKeyword": string,
+          "format": "protoreflect-v1",
+          "buildVersion": string,
+          "buildTime": int64,
+          "instanceId": string,
+          "checksum": string,
+          "content": string
+        }
+        reply:
+          operationCount uint32
+          created uint32
+          updated uint32
+          deleted uint32
+          unchanged bool
+          rejectedForVersion bool
+      sample: |
+        {
+          "moduleKeyword": "resource",
+          "buildVersion": "2026.11.30-abc1234",
+          "buildTime": 1790000000,
+          "instanceId": "resource-7d9c-2",
+          "checksum": "sha256:..."
+        }
+      pending_items:
+        - "注册路由和 gRPC method 加入 Manager signature 白名单"
+        - "回滚场景需要明确是否允许低 buildTime 快照覆盖"
+
+    - name: "获取指定用户的App API文档列表"
+      direction: inbound
+      format: "HTTP GET JSON"
+      schema: |
+        GET /manager/api/user/api-documents
+        userId uint32 required
+        app string optional
+        module string optional
+        keyword string optional
+        accessMode effective|all
+        page uint32
+        pageSize uint32
+      sample: |
+        GET /manager/api/user/api-documents?userId=18&app=psou_us
+      pending_items:
+        - "普通应用只能查询当前用户和当前App"
+
+    - name: "获取单个API文档详情"
+      direction: inbound
+      format: "HTTP GET JSON"
+      schema: |
+        GET /manager/api/user/api-document
+        userId uint32 required
+        app string required
+        operationId string optional
+        method string optional
+        path string optional
+        accessMode effective|all
+      sample: |
+        GET /manager/api/user/api-document?userId=18&app=psou_us&operationId=Resource_GetResource
+      pending_items:
+        - "返回operation和所需schema闭包"
+
+  shared_infrastructure:
+    - name: "服务侧反射采集器"
+      location: "server/<service>/internal/initiator/apidoc"
+      design: |
+        Capture(gs *grpc.Server)
+        BuildSnapshot(ctx core.Context, moduleKeyword string) (*Snapshot, error)
+        - Manager 本地直接构建自身快照。
+        - 其他服务在 WithRegistrarServer 回调完成业务注册后 Capture(gs)。
+        - 启动前调用 gs.GetServiceInfo() 获取本进程实际注册的 gRPC service。
+        - 使用 protoregistry.GlobalFiles.FindDescriptorByName 查找 service descriptor。
+        - 过滤没有 google.api.http 的内置 health、reflection、metadata 服务。
+    - name: "服务侧Schema反射"
+      location: "server/<service>/internal/initiator/apidoc/schema.go"
+      design: |
+        BuildOperation(module string, method protoreflect.MethodDescriptor) (*Operation, error)
+        - 从 method.Input 和 method.Output 生成 request/response。
+        - 使用 validate.E_Rules 生成 required、长度、数值范围、数组数量。
+        - 根据 google.api.http body 规则拆分 path、query、requestBody。
+        - message 以 full name 去重，递归引用写入 snapshot.schemas。
+    - name: "Manager文档注册服务"
+      location: "server/manager/internal/domain/service/api_document.go"
+      design: |
+        RegisterSnapshot(ctx, req)
+        - 校验 module 存在、格式和大小。
+        - checksum 相同时返回 unchanged。
+        - buildTime 更旧时拒绝，除非管理端显式 force。
+        - 在一个事务内 upsert api_document、删除旧 operations、写入新 operations。
+        - 清理内存缓存和旧版本 Redis 缓存。
+    - name: "用户有效API解析器"
+      location: "server/manager/internal/domain/service/user_api_document.go"
+      design: |
+        ListUserAPIDocuments(ctx, req)
+        GetUserAPIDocument(ctx, req)
+        - authorize 决定 App。
+        - App.ScopeModules 决定模块。
+        - menu 和 role_menu 决定 effective API。
+        - operation 数据来自 Manager 已保存的快照。
+    - name: "启动重试"
+      location: "server/<service>/internal/initiator/apidoc/register.go"
+      design: |
+        Register(ctx)
+        - 在菜单注册之后构建快照。
+        - 最多尝试 5 次，间隔 1s、2s、4s、8s、16s。
+        - 失败不阻断业务服务启动。
+        - AfterStart 后启动一次低频重试，默认最多 5 分钟。
+        - 每实例仅发送自身快照，不发送共享依赖消息作为独立模块。
+
+  cross_cutting:
+    - name: "真实注册范围"
+      rule: "以 grpc.Server.GetServiceInfo 和 google.api.http 为准，不接受手写接口路径作为扫描范围。"
+      applies_to: "service-reflection"
+    - name: "全量快照"
+      rule: "每次注册提交该模块完整 operation 集合，Manager 事务替换，删除已下线接口。"
+      applies_to: "snapshot-registration"
+    - name: "版本顺序"
+      rule: "buildTime 更旧的注册默认拒绝，回滚通过管理操作手动覆盖。"
+      applies_to: "snapshot-registration"
+    - name: "用户授权"
+      rule: "先校验 App 授权，再校验模块订阅，最后校验 A 菜单角色授权。"
+      applies_to: "user-query"
+    - name: "Manager独立性"
+      rule: "用户查询只访问 MySQL 和 Manager 内存缓存，不访问业务服务。"
+      applies_to: "user-query"
+    - name: "数据最小化"
+      rule: "只保存接口schema和版本，不保存真实请求值。"
+      applies_to: "all modules"
+
+modules:
+  - id: service-reflection
+    name: "服务启动反射与快照生成"
+    scope: "在七个服务中接入 gRPC service 枚举、protobuf reflection、schema 构建和启动注册"
+    depends_on: []
+    changes:
+      - repo: "server/<service>"
+        location: "internal/initiator/apidoc/*.go, main.go"
+        why: "让每个服务只注册自身真实 API，且无需手写接口清单"
+        how:
+          before: "服务启动仅注册菜单，没有接口 schema 注册。"
+          after: |
+            在 WithRegistrarServer 回调中完成业务 handler 注册后 Capture(gs)。
+            启动前调用 GetServiceInfo。
+            通过 protoregistry 查找 descriptor。
+            过滤无 HTTP annotation 的服务。
+            构建完整 Snapshot。
+        test_cases:
+          - scenario: "反射服务范围"
+            given:
+              - "服务注册了业务 service、health、reflection"
+            when: "执行 BuildSnapshot"
+            then:
+              - "只返回带 google.api.http 的业务 method"
+              - "内置服务不进入快照"
+            priority: P0
+          - scenario: "校验规则"
+            given:
+              - "输入字段带 validate.rules"
+            when: "生成 schema"
+            then:
+              - "required 和范围约束正确出现"
+            priority: P0
+          - scenario: "全量注册重试"
+            given:
+              - "Manager 暂不可用"
+            when: "服务启动"
+            then:
+              - "按退避策略重试"
+              - "不阻断业务接口启动"
+            priority: P1
+    acceptance_criteria:
+      - "没有手写 API 路径清单"
+      - "服务能够从自身 descriptor 生成完整快照"
+
+  - id: manager-registry
+    name: "Manager快照注册与存储"
+    scope: "注册协议、两张表、事务替换、版本保护和缓存失效"
+    depends_on:
+      - service-reflection
+    changes:
+      - repo: "server/manager"
+        location: "api/apidoc/proto/*.proto"
+        why: "需要稳定注册协议"
+        how:
+          before: ""
+          after: |
+            新增 RegisterAPIDocument RPC。
+            请求携带 module、buildVersion、buildTime、instanceId、checksum、content。
+        test_cases:
+          - scenario: "注册请求校验"
+            given:
+              - "content 非法或 checksum 不匹配"
+            when: "调用注册接口"
+            then:
+              - "返回参数错误且不修改旧快照"
+            priority: P0
+      - repo: "server/manager"
+        location: "deploy/migrations/20261130_api_document.sql"
+        why: "快照需要跨实例和重启保持"
+        how:
+          before: ""
+          after: "创建 api_document 和 api_operation 表。"
+        test_cases:
+          - scenario: "迁移"
+            given:
+              - "旧 Manager 数据库"
+            when: "执行迁移"
+            then:
+              - "新增两张表和索引"
+            priority: P0
+      - repo: "server/manager"
+        location: "internal/domain/service/api_document.go, internal/infra/dbs/api_document.go"
+        why: "全量替换必须原子并防止旧实例覆盖新版本"
+        how:
+          before: ""
+          after: |
+            同 checksum 直接返回。
+            新 buildTime 大于等于当前值时事务替换。
+            更旧 buildTime 返回 rejectedForVersion。
+            管理回滚可以带 force。
+        test_cases:
+          - scenario: "旧实例迟到"
+            given:
+              - "Manager 已有 buildTime=200，旧实例注册 buildTime=100"
+            when: "调用注册"
+            then:
+              - "快照不变"
+              - "返回rejectedForVersion"
+            priority: P0
+          - scenario: "删除接口"
+            given:
+              - "旧快照有operation A/B，新快照只有A"
+            when: "全量注册"
+            then:
+              - "B被删除"
+            priority: P0
+    acceptance_criteria:
+      - "幂等、原子、可阻止旧实例覆盖"
+
+  - id: user-query
+    name: "用户App API文档查询"
+    scope: "按用户App、模块和菜单权限查询快照operation"
+    depends_on:
+      - manager-registry
+    changes:
+      - repo: "server/manager"
+        location: "api/user/proto/user.proto, api/user/proto/user_service.proto"
+        why: "对外提供指定用户接口文档能力"
+        how:
+          before: "GET /manager/api/user/apps 只返回App。"
+          after: |
+            新增GET /manager/api/user/api-documents。
+            新增GET /manager/api/user/api-document。
+        test_cases:
+          - scenario: "用户文档"
+            given:
+              - "用户授权psou_us且订阅psou/resource"
+            when: "查询"
+            then:
+              - "返回请求参数、请求体、响应schema"
+            priority: P0
+      - repo: "server/manager"
+        location: "internal/domain/service/user_api_document.go"
+        why: "文档查询不能绕过授权"
+        how:
+          before: ""
+          after: |
+            复用authorize和ScopeModules。
+            BA基础API直接可见。
+            A菜单API按目标用户角色与role_menu判断。
+            普通App锁定当前用户和App。
+        test_cases:
+          - scenario: "跨用户越权"
+            given:
+              - "普通App查询其他userId"
+            when: "调用接口"
+            then:
+              - "拒绝且不泄露目标用户信息"
+            priority: P0
+    acceptance_criteria:
+      - "查询不访问业务服务"
+      - "权限与真实CheckAuth语义一致"
+
+  - id: rollout
+    name: "发布与验证"
+    scope: "迁移、白名单、灰度、回滚和E2E"
+    depends_on:
+      - user-query
+    changes:
+      - repo: "deploy/platform"
+        location: "deploy/platform/sql/20261130_api_document.sql, deploy/platform/conf/manager.yaml"
+        why: "生产需要迁移和内部注册白名单"
+        how:
+          before: ""
+          after: |
+            增加数据库迁移。
+            Manager signature/JWT白名单增加注册HTTP和gRPC方法。
+            发布顺序为Manager、业务服务、查询菜单。
+        test_cases:
+          - scenario: "分批发布"
+            given:
+              - "旧业务服务尚未注册"
+            when: "先发布新Manager"
+            then:
+              - "旧业务不受影响"
+              - "未注册模块不出现在查询结果"
+            priority: P0
+          - scenario: "端到端"
+            given:
+              - "psou服务已注册"
+            when: "查询psou_us用户"
+            then:
+              - "返回完整operation schema"
+            priority: P0
+    acceptance_criteria:
+      - "可分批发布和回滚"
+      - "线上不依赖源码目录"
+
+api_changes:
+  - endpoint: "POST /manager/api/api-document/register"
+    after: "新增服务全量快照注册"
+    breaking: false
+  - endpoint: "GET /manager/api/user/api-documents"
+    after: "新增指定用户App API文档列表"
+    breaking: false
+  - endpoint: "GET /manager/api/user/api-document"
+    after: "新增单接口契约详情"
+    breaking: false
+
+reuse_decision:
+  - type: reuse
+    file: "Kratos transport/grpc.Server.GetServiceInfo"
+    reason: "直接获得本进程已注册业务服务名"
+    confidence_from_analyze: high
+  - type: reuse
+    file: "protoregistry.GlobalFiles"
+    reason: "通过service full name查找已注册protobuf descriptor"
+    confidence_from_analyze: high
+  - type: reuse
+    file: "server/manager/internal/domain/service/user.go"
+    reason: "复用用户App授权筛选"
+    confidence_from_analyze: high
+  - type: reuse
+    file: "server/manager/internal/domain/entity/app.go"
+    reason: "复用模块订阅范围"
+    confidence_from_analyze: high
+  - type: new
+    file: "server/<service>/internal/initiator/apidoc"
+    reason: "仓库尚无服务侧启动反射和快照构建组件"
+    confidence_from_analyze: high
+
+conventions:
+  - type: lifecycle
+    pattern: "服务在WithRegistrarServer回调完成后Capture(gRPC Server)，在启动钩子中注册"
+    source: "kratosx app构建顺序"
+  - type: registration
+    pattern: "复用菜单启动自注册的全量同步模式"
+    source: "server/manager/internal/domain/service/menu.go"
+  - type: permission
+    pattern: "A受控接口，BA基础接口，role_menu控制A"
+    source: "server/manager/internal/domain/service/authorize.go"
+  - type: protocol
+    pattern: "新增Manager注册与查询协议使用proto-first"
+    source: "server/manager/README.md"
+  - type: error
+    pattern: "service返回api/errors生成的业务错误"
+    source: "server/manager/internal/domain/service"
+
+failure_anticipation:
+  - concern: "旧实例晚注册覆盖新快照"
+    impact: "线上文档回退"
+    strategy: "buildTime单调校验，旧版本默认拒绝，回滚使用显式force"
+    affected_modules:
+      - manager-registry
+  - concern: "Manager启动晚于业务服务"
+    impact: "首次注册失败"
+    strategy: "启动重试和在AfterStart后低频重试"
+    affected_modules:
+      - service-reflection
+  - concern: "GetServiceInfo包含health、reflection和metadata"
+    impact: "生成非业务接口"
+    strategy: "只保留method options含google.api.http的descriptor"
+    affected_modules:
+      - service-reflection
+  - concern: "SourceInfo不可用"
+    impact: "缺少完整中文注释"
+    strategy: "schema和约束完整返回，description以名称和少量显式元数据补充，必要时构建期附带sourceinfo"
+    affected_modules:
+      - service-reflection
+  - concern: "反射规则覆盖不足"
+    impact: "部分字段约束缺失"
+    strategy: "建立validate规则映射表和表驱动测试"
+    affected_modules:
+      - service-reflection
+  - concern: "查询与真实鉴权语义分叉"
+    impact: "文档展示与实际权限不一致"
+    strategy: "复用menu/role_menu语义并增加与CheckAuth的交叉测试"
+    affected_modules:
+      - user-query
+
+evolvability:
+  irreversible_decisions:
+    - decision: "文档以Manager快照为准"
+      reversibility: reversible
+      note: "后续可增加gRPC Reflection拉取或独立文档服务"
+    - decision: "buildTime作为版本顺序"
+      reversibility: reversible
+      note: "可迁移到deploymentId激活模型"
+  tech_debt:
+    - "滚动发布期间依赖版本保护避免旧实例覆盖"
+    - "SourceInfo缺失时需要额外构建元数据才能展示完整注释"
+    - "Gateway alias暂不自动合并"
+  operability:
+    deployment: "Manager先发布，业务服务滚动启动并全量注册"
+    monitoring: "监控注册成功、版本拒绝、operation数、schema构建耗时和查询P95"
+    diagnostics: "记录module、buildVersion、buildTime、instanceId、checksum"
+
+migration:
+  deployment_order:
+    - "service-reflection"
+    - "manager-registry"
+    - "user-query"
+    - "rollout"
+  transition_strategy: "本次为增量表和新接口。Manager先加表并发布，业务服务发布后自动注册。"
+  rollback_plan:
+    - step: "执行加表"
+      rollback_action: "保留新表，旧Manager不读取"
+    - step: "发布Manager"
+      rollback_action: "回滚Manager镜像，注册和查询下线"
+    - step: "发布业务服务"
+      rollback_action: "回滚业务服务版本，并使用force重新注册旧快照"
+    - step: "开放查询"
+      rollback_action: "关闭菜单权限或回滚Manager"
+  canary_strategy: "先在psou和psou_us验证，再接入全部服务。"

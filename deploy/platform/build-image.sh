@@ -2,7 +2,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SERVICE="${1:?usage: $0 <manager|configure|resource|gateway|cron|ai-agent> [image-tag]}"
+SERVICE="${1:?usage: $0 <manager|configure|resource|gateway|cron|ai-agent|shortlink> [image-tag]}"
 TAG="${2:-go-platform-${SERVICE}:local}"
 
 case "$SERVICE" in
@@ -17,6 +17,10 @@ case "$SERVICE" in
   cron|ai-agent)
     WORKDIR=/go/build
     ASSETS=""
+    ;;
+  shortlink)
+    WORKDIR=/go/build
+    ASSETS=shortlink
     ;;
   *)
     echo "unsupported service: $SERVICE" >&2

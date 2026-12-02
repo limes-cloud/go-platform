@@ -6,7 +6,7 @@ cd "$HERE"
 
 [[ -f .env ]] || { echo "missing .env; copy .env.example and fill it" >&2; exit 1; }
 
-for name in configure manager resource gateway cron ai-agent web-client web-admin; do
+for name in configure manager resource gateway cron ai-agent shortlink web-client web-admin; do
   [[ -f "conf/$name.yaml" ]] || { echo "missing conf/$name.yaml; regenerate the deployment package" >&2; exit 1; }
 done
 

@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package amei.api.content;
+
+import "api/content/proto/content.proto";
+import "google/api/annotations.proto";
+
+option go_package = "github.com/limes-cloud/amei/api/content;content";
+
+service Content {
+  rpc GetContentCategory(GetContentCategoryRequest) returns (GetContentCategoryResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/content-category"};
+  }
+
+  rpc ListContentCategory(ListContentCategoryRequest) returns (ListContentCategoryResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/content-categories"};
+  }
+
+  rpc CreateContentCategory(CreateContentCategoryRequest) returns (CreateContentCategoryResponse) {
+    option (google.api.http) = {
+      post: "/amei/api/v1/content-category"
+      body: "*"
+    };
+  }
+
+  rpc UpdateContentCategory(UpdateContentCategoryRequest) returns (UpdateContentCategoryResponse) {
+    option (google.api.http) = {
+      put: "/amei/api/v1/content-category"
+      body: "*"
+    };
+  }
+
+  rpc DeleteContentCategory(DeleteContentCategoryRequest) returns (DeleteContentCategoryResponse) {
+    option (google.api.http) = {delete: "/amei/api/v1/content-category"};
+  }
+
+  rpc GetContent(GetContentRequest) returns (GetContentResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/content"};
+  }
+
+  rpc ListContent(ListContentRequest) returns (ListContentResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/contents"};
+  }
+
+  rpc CreateContent(CreateContentRequest) returns (CreateContentResponse) {
+    option (google.api.http) = {
+      post: "/amei/api/v1/content"
+      body: "*"
+    };
+  }
+
+  rpc UpdateContent(UpdateContentRequest) returns (UpdateContentResponse) {
+    option (google.api.http) = {
+      put: "/amei/api/v1/content"
+      body: "*"
+    };
+  }
+
+  rpc DeleteContent(DeleteContentRequest) returns (DeleteContentResponse) {
+    option (google.api.http) = {delete: "/amei/api/v1/content"};
+  }
+}

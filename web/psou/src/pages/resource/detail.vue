@@ -19,7 +19,7 @@ import PsouToneHero from '@/components/psou-tone-hero/psou-tone-hero.vue'
 import { useResponsive } from '@/composables/useResponsive'
 import { formatUnixDate } from '@/library/format'
 import { copy } from '@/library/global/copy'
-import { openHomePage, openSearchPage } from '@/library/navigation'
+import { openHomePage, openSearchResultPage } from '@/library/navigation'
 import { trackEvent, trackPageView } from '@/library/tracker'
 import { useCatalogStore } from '@/stores/catalog'
 
@@ -76,7 +76,17 @@ const scoreText = computed(() => {
 })
 const tags = computed(() => resource.value?.tags ?? [])
 const descriptionText = computed(() => resource.value?.description || resource.value?.summary || '暂无简介')
+const manualHTML = computed(() => String(resource.value?.manual || '').trim())
 const coverTone = computed<CoverTone>(() => coverTones[(resource.value?.id ?? 0) % coverTones.length])
+const PREVIEW_VIDEO_RE = /\.(?:mp4|mov|m4v|webm|ogv|ogg|avi|mkv|flv|wmv|m3u8)(?:\?|#|$)/i
+const PREVIEW_AUDIO_RE = /\.(?:mp3|wav|flac|aac|m4a|oga|opus)(?:\?|#|$)/i
+const heroCovers = computed(() => {
+  const cover = String(resource.value?.cover || '').trim()
+  const images = (resource.value?.preview ?? [])
+    .filter(item => !PREVIEW_VIDEO_RE.test(item) && !PREVIEW_AUDIO_RE.test(item))
+  const list = [...new Set([cover, ...images].filter(Boolean))]
+  return list.length ? list : undefined
+})
 const glyph = computed(() => Array.from(resource.value?.title || '资')[0])
 const hasNetdisk = computed(() => Boolean(selectedNetdisk.value))
 const facts = computed(() => resource.value
@@ -262,8 +272,7 @@ function goHome() {
 }
 
 function submitSearch(value: string) {
-  catalog.setSearchKeyword(value)
-  openSearchPage()
+  openSearchResultPage(value)
 }
 </script>
 
@@ -275,7 +284,6 @@ function submitSearch(value: string) {
     overlay
     flush
     :topbar-fade-start="24"
-    :search-keyword="catalog.searchKeyword"
     @home="goHome"
     @search="submitSearch"
   >
@@ -285,9 +293,11 @@ function submitSearch(value: string) {
       <view class="pc-detail__hero">
         <PsouToneHero
           :cover="resource.cover"
+          :covers="heroCovers"
           :tone="coverTone"
           :glyph="glyph"
           variant="desktop"
+          bleed
           height="390px"
         >
           <view class="pc-detail__hero-copy">
@@ -371,6 +381,13 @@ function submitSearch(value: string) {
             {{ descriptionText }}
           </text>
 
+          <template v-if="manualHTML">
+            <view class="pc-detail__section-space">
+              <PsouSectionHeading title="操作手册" icon="bookmark" variant="icon" />
+            </view>
+            <rich-text class="pc-detail__manual" :nodes="manualHTML" />
+          </template>
+
           <view class="pc-detail__disclaimer">
             <PsouDisclaimer />
           </view>
@@ -422,8 +439,10 @@ function submitSearch(value: string) {
       <view class="m-detail__hero">
         <PsouToneHero
           :cover="resource.cover"
+          :covers="heroCovers"
           :tone="coverTone"
           :glyph="glyph"
+          bleed
           height="252px"
         >
           <!-- #ifndef H5 -->
@@ -497,6 +516,13 @@ function submitSearch(value: string) {
           {{ descriptionText }}
         </text>
 
+        <template v-if="manualHTML">
+          <view class="m-detail__section">
+            <PsouSectionHeading title="操作手册" icon="bookmark" variant="icon" />
+          </view>
+          <rich-text class="m-detail__manual" :nodes="manualHTML" />
+        </template>
+
         <view class="m-detail__disclaimer">
           <PsouDisclaimer />
         </view>
@@ -532,8 +558,9 @@ function submitSearch(value: string) {
 
 .pc-detail__hero {
   position: relative;
+  z-index: 0;
   height: 390px;
-  overflow: hidden;
+  overflow: visible;
   isolation: isolate;
   color: #fff;
 }
@@ -580,6 +607,8 @@ function submitSearch(value: string) {
 }
 
 .pc-detail__layout {
+  position: relative;
+  z-index: 1;
   padding: 24px 54px 48px;
 }
 
@@ -606,6 +635,21 @@ function submitSearch(value: string) {
   color: var(--psou-text-2);
   font-size: $font-normal;
   line-height: 1.9;
+}
+
+.pc-detail__manual {
+  display: block;
+  color: var(--psou-text-2);
+  font-size: $font-normal;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+
+  :deep(img),
+  :deep(video) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
 }
 
 .pc-detail__tags {
@@ -745,8 +789,9 @@ function submitSearch(value: string) {
 
 .m-detail__hero {
   position: relative;
+  z-index: 0;
   height: 252px;
-  overflow: hidden;
+  overflow: visible;
   isolation: isolate;
   color: #fff;
 }
@@ -789,6 +834,8 @@ function submitSearch(value: string) {
 }
 
 .m-detail__body {
+  position: relative;
+  z-index: 1;
   padding: 16px 18px 24px;
 }
 
@@ -801,6 +848,21 @@ function submitSearch(value: string) {
   color: var(--psou-text-2);
   font-size: $font-normal;
   line-height: 1.8;
+}
+
+.m-detail__manual {
+  display: block;
+  color: var(--psou-text-2);
+  font-size: $font-normal;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+
+  :deep(img),
+  :deep(video) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
 }
 
 .m-detail__tags {

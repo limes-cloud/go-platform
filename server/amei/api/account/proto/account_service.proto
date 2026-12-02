@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package amei.api.account;
+
+import "api/account/proto/account.proto";
+import "google/api/annotations.proto";
+
+option go_package = "github.com/limes-cloud/amei/api/account;account";
+
+service Account {
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/account"};
+  }
+
+  rpc ListAccount(ListAccountRequest) returns (ListAccountResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/accounts"};
+  }
+
+  rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse) {
+    option (google.api.http) = {
+      post: "/amei/api/v1/account"
+      body: "*"
+    };
+  }
+
+  rpc UpdateAccount(UpdateAccountRequest) returns (UpdateAccountResponse) {
+    option (google.api.http) = {
+      put: "/amei/api/v1/account"
+      body: "*"
+    };
+  }
+
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse) {
+    option (google.api.http) = {delete: "/amei/api/v1/account"};
+  }
+
+  rpc GetAccountGroup(GetAccountGroupRequest) returns (GetAccountGroupResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/account/group"};
+  }
+
+  rpc ListAccountGroup(ListAccountGroupRequest) returns (ListAccountGroupResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/account/groups"};
+  }
+
+  rpc CreateAccountGroup(CreateAccountGroupRequest) returns (CreateAccountGroupResponse) {
+    option (google.api.http) = {
+      post: "/amei/api/v1/account/group"
+      body: "*"
+    };
+  }
+
+  rpc UpdateAccountGroup(UpdateAccountGroupRequest) returns (UpdateAccountGroupResponse) {
+    option (google.api.http) = {
+      put: "/amei/api/v1/account/group"
+      body: "*"
+    };
+  }
+
+  rpc DeleteAccountGroup(DeleteAccountGroupRequest) returns (DeleteAccountGroupResponse) {
+    option (google.api.http) = {delete: "/amei/api/v1/account/group"};
+  }
+
+  rpc CheckAccount(CheckAccountRequest) returns (CheckAccountResponse) {
+    option (google.api.http) = {
+      post: "/amei/api/v1/account/check"
+      body: "*"
+    };
+  }
+
+  rpc CreateAccountQRSession(CreateAccountQRSessionRequest) returns (CreateAccountQRSessionResponse) {
+    option (google.api.http) = {
+      post: "/amei/api/v1/account/qr/session"
+      body: "*"
+    };
+  }
+
+  rpc GetAccountQRSession(GetAccountQRSessionRequest) returns (GetAccountQRSessionResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/account/qr/session"};
+  }
+
+  rpc GetAccountChannel(GetAccountChannelRequest) returns (GetAccountChannelResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/account/channel"};
+  }
+
+  rpc ListAccountChannel(ListAccountChannelRequest) returns (ListAccountChannelResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/account/channels"};
+  }
+
+  rpc CreateAccountChannel(CreateAccountChannelRequest) returns (CreateAccountChannelResponse) {
+    option (google.api.http) = {
+      post: "/amei/api/v1/account/channel"
+      body: "*"
+    };
+  }
+
+  rpc UpdateAccountChannel(UpdateAccountChannelRequest) returns (UpdateAccountChannelResponse) {
+    option (google.api.http) = {
+      put: "/amei/api/v1/account/channel"
+      body: "*"
+    };
+  }
+
+  rpc DeleteAccountChannel(DeleteAccountChannelRequest) returns (DeleteAccountChannelResponse) {
+    option (google.api.http) = {delete: "/amei/api/v1/account/channel"};
+  }
+
+}

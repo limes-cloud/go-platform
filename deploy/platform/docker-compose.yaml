@@ -135,6 +135,29 @@ services:
       retries: 5
       start_period: 30s
 
+  platform-shortlink:
+    <<: *common
+    image: ${PLATFORM_SHORTLINK_IMAGE:-registry.cn-qingdao.aliyuncs.com/limes-cloud/shortlink:v0.1.0}
+    container_name: platform-shortlink
+    depends_on:
+      platform-manager:
+        condition: service_healthy
+    environment:
+      <<: *runtime-env
+      PLATFORM_SHORTLINK_HTTP_HOST: ${PLATFORM_SHORTLINK_HTTP_HOST:-127.0.0.1}
+      PLATFORM_SHORTLINK_DB_NAME: ${PLATFORM_SHORTLINK_DB_NAME:-shortlink}
+      PLATFORM_SHORTLINK_DB_USER: ${PLATFORM_SHORTLINK_DB_USER:-shortlink}
+      PLATFORM_SHORTLINK_DB_PASSWORD: ${PLATFORM_SHORTLINK_DB_PASSWORD}
+      PLATFORM_SHORTLINK_PUBLIC_BASE_URL: ${PLATFORM_SHORTLINK_PUBLIC_BASE_URL:-https://dzurl.com}
+    volumes:
+      - ./conf/shortlink.yaml:/go/build/conf/conf.yaml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 3 -O /dev/null http://127.0.0.1:7208/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
   platform-gateway:
     <<: *common
     image: ${PLATFORM_GATEWAY_IMAGE:-registry.cn-qingdao.aliyuncs.com/limes-cloud/gateway:v1.2.1}
@@ -149,6 +172,8 @@ services:
       platform-cron:
         condition: service_healthy
       platform-ai-agent:
+        condition: service_healthy
+      platform-shortlink:
         condition: service_healthy
     environment:
       <<: *runtime-env

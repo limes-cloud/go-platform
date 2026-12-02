@@ -1,0 +1,116 @@
+- generic [ref=e2]:
+  - generic [ref=e4]: 吉时雨排盘
+  - generic [ref=e7]:
+    - generic [ref=e8]:
+      - generic [ref=e9]:
+        - generic [ref=e10]:
+          - generic [ref=e11]: 今日
+          - generic [ref=e12]: "19"
+        - generic [ref=e13]:
+          - generic [ref=e14]: 2026年6月
+          - generic [ref=e15]: 农历五月初五
+          - generic [ref=e16]: 星期五
+      - generic [ref=e17] [cursor=pointer]:
+        - text: 年
+        - text: 丙
+        - text: 午
+      - generic [ref=e18] [cursor=pointer]:
+        - text: 月
+        - text: 甲
+        - text: 午
+      - generic [ref=e19] [cursor=pointer]:
+        - text: 日
+        - text: 甲
+        - text: 子
+      - generic [ref=e20] [cursor=pointer]:
+        - text: 时
+        - text: 癸
+        - text: 酉
+    - generic [ref=e22]: 一卦知天命，数理定乾坤
+    - list [ref=e23]:
+      - listitem [ref=e24] [cursor=pointer]:
+        - img [ref=e25]
+        - paragraph [ref=e26]: 八字排盘
+      - listitem [ref=e27] [cursor=pointer]:
+        - img [ref=e28]
+        - paragraph [ref=e29]:
+          - text: 命理奇门
+          - text: (终身盘)
+      - listitem [ref=e30] [cursor=pointer]:
+        - img [ref=e31]
+        - paragraph [ref=e32]: 阴盘奇门
+      - listitem [ref=e33] [cursor=pointer]:
+        - img [ref=e34]
+        - paragraph [ref=e35]: 奇门遁甲
+      - listitem [ref=e36] [cursor=pointer]:
+        - img [ref=e37]
+        - paragraph [ref=e38]: 紫微斗数
+      - listitem [ref=e39] [cursor=pointer]:
+        - img [ref=e40]
+        - paragraph [ref=e41]: 六爻
+      - listitem [ref=e42] [cursor=pointer]:
+        - img [ref=e43]
+        - paragraph [ref=e44]: 梅花易数
+      - listitem [ref=e45] [cursor=pointer]:
+        - img [ref=e46]
+        - paragraph [ref=e47]: 大六壬
+      - listitem [ref=e48] [cursor=pointer]:
+        - img [ref=e49]
+        - paragraph [ref=e50]: 小六壬
+      - listitem [ref=e51] [cursor=pointer]:
+        - img [ref=e52]
+        - paragraph [ref=e53]: 奇门穿壬
+      - listitem [ref=e54] [cursor=pointer]:
+        - img [ref=e55]
+        - paragraph [ref=e56]: 太乙三式
+      - listitem [ref=e57] [cursor=pointer]:
+        - img [ref=e58]
+        - paragraph [ref=e59]: 山向奇门
+      - listitem [ref=e60] [cursor=pointer]:
+        - img [ref=e61]
+        - paragraph [ref=e62]: 玄空飞星
+      - listitem [ref=e63] [cursor=pointer]:
+        - img [ref=e64]
+        - paragraph [ref=e65]:
+          - text: 达摩
+          - text: 一掌经
+      - listitem [ref=e66] [cursor=pointer]:
+        - img [ref=e67]
+        - paragraph [ref=e68]: 万年历
+      - listitem [ref=e69] [cursor=pointer]:
+        - img [ref=e70]
+        - paragraph [ref=e71]: 老黄历
+      - listitem [ref=e72] [cursor=pointer]:
+        - img [ref=e73]
+        - paragraph [ref=e74]: 八字合婚
+      - listitem [ref=e75] [cursor=pointer]:
+        - img [ref=e76]
+        - paragraph [ref=e77]:
+          - text: 手机号
+          - text: 吉凶预测
+    - separator [ref=e78]
+    - generic [ref=e80] [cursor=pointer]: 登录/注册
+    - generic [ref=e82] [cursor=pointer]: 下载App
+    - separator [ref=e83]
+    - link "鄂ICP备2023002129号" [ref=e85] [cursor=pointer]:
+      - /url: https://beian.miit.gov.cn/
+    - link "鄂公网安备 42010502001557号" [ref=e87] [cursor=pointer]:
+      - /url: http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=42010502001557
+      - img [ref=e88]
+      - paragraph [ref=e89]: 鄂公网安备 42010502001557号
+  - generic [ref=e90]:
+    - generic [ref=e91]:
+      - img [ref=e92]
+      - text: 排盘
+    - generic [ref=e93]:
+      - img [ref=e94]
+      - text: 档案
+    - generic [ref=e95]:
+      - img [ref=e96]
+      - text: 万年历
+    - generic [ref=e97]:
+      - img [ref=e98]
+      - text: 书库
+    - generic [ref=e99]:
+      - img [ref=e100]
+      - text: 我的

@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package amei.api.platform;
+
+import "validate/validate.proto";
+
+option go_package = "github.com/limes-cloud/amei/api/platform;platform";
+
+message ChannelItem {
+  string keyword = 1;
+  string name = 2;
+}
+
+message PlatformAuthField {
+  string key = 1;
+  string label = 2;
+  string inputType = 3;
+  bool required = 4;
+  bool secret = 5;
+  string placeholder = 6;
+}
+
+message PlatformAuthMethod {
+  string keyword = 1;
+  string name = 2;
+  string type = 3;
+  repeated PlatformAuthField fields = 4;
+}
+
+message PlatformItem {
+  uint64 id = 1;
+  string name = 2;
+  string keyword = 3;
+  int32 status = 4;
+  string ext = 5;
+  int64 createdAt = 6;
+  int64 updatedAt = 7;
+  repeated ChannelItem channels = 8;
+  string logo = 9;
+  repeated PlatformAuthMethod authMethods = 10;
+}
+
+message ListPlatformRequest {
+  uint32 page = 1 [(validate.rules).uint32.gt = 0];
+  uint32 pageSize = 2 [(validate.rules).uint32 = {
+    gt: 0
+    lte: 200
+  }];
+  optional string keyword = 3 [(validate.rules).string.max_len = 32];
+  optional int32 status = 4 [(validate.rules).int32 = {
+    in: [0, 1]
+  }];
+}
+
+message ListPlatformResponse {
+  uint32 total = 1;
+  repeated PlatformItem list = 2;
+}

@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package amei.api.error;
+
+import "errorsx/errors.proto";
+
+option go_package = "github.com/limes-cloud/amei/api/errors;errors";
+
+enum ErrorReason {
+  option (errors.default_code) = 500;
+
+  InvalidArgument = 0 [(errors.code) = 400, (errors.message) = "invalid argument"];
+  Unauthorized = 1 [(errors.code) = 401, (errors.message) = "unauthorized"];
+  Forbidden = 2 [(errors.code) = 403, (errors.message) = "forbidden"];
+  NotFound = 3 [(errors.code) = 404, (errors.message) = "not found"];
+  Conflict = 4 [(errors.code) = 409, (errors.message) = "conflict"];
+  InternalError = 5 [(errors.code) = 500, (errors.message) = "internal error"];
+  TooManyRequests = 6 [(errors.code) = 429, (errors.message) = "too many requests"];
+  ServiceUnavailable = 7 [(errors.code) = 503, (errors.message) = "service unavailable"];
+}

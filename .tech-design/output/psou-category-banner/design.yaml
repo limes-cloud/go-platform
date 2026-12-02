@@ -1,0 +1,447 @@
+version: "3.0"
+meta:
+  topic: psou-category-banner
+  mode: existing
+  prd_source: "用户本轮需求描述（仓库内没有对应的 .prd-gen/output PRD）"
+  analysis_source: "当前代码扫描：PSou resource/banner 实现、分类模型、首页聚合接口及 admin-web 资源页"
+
+global_check:
+  data_structures: true
+  boundary_contracts: true
+  shared_infrastructure: true
+  cross_cutting: true
+
+certainty_map:
+  - decision: "轮播展示作用域使用一级频道，与当前 /psou/api/resource/home 的消费位置一致"
+    certainty: high
+    strategy: "当前前台只在首页及各一级频道聚合页渲染轮播，二级分类详情页没有轮播组件；本期使用一级分类 ID，避免创建无法消费的配置"
+  - decision: "轮播仍绑定一个资源，图片可从资源封面、历史轮播图或新上传对象中选择"
+    certainty: medium
+    strategy: "数据库保留 resource_id，图片单独落 image 字段；前台继续返回 PublicResourceItem，点击行为不变"
+    plan_b: "如果后续需要无资源落地页的品牌轮播，在 resource_banner 增加 title、summary、target_url，并允许 resource_id 为空"
+  - decision: "一条轮播配置可绑定多个目标频道，同一资源在不同频道可以使用不同图片"
+    certainty: high
+    strategy: "resource_banner 保存图片与焦点，resource_banner_category 保存目标频道；同资源同频道通过服务锁校验避免重复项"
+  - decision: "保留 resource.is_banner 和 resource.ext.bannerFocus 一个发布周期，作为回滚兼容字段"
+    certainty: medium
+    strategy: "新链路只读新表；配置保存后同步聚合 is_banner 与旧焦点，便于快速回滚到旧代码"
+    plan_b: "若字段同步引发问题，立即停止同步，保留新表并由新代码继续服务；旧字段作为废弃快照不再维护"
+  - decision: "轮播变更采用主动缓存失效并降低浏览器强缓存时长"
+    certainty: high
+    strategy: "服务端按受影响频道清 resourceHomeCache；首页响应不能继续使用 30 分钟 public max-age，否则浏览器仍会显示旧轮播"
+
+architecture:
+  data_model:
+    - table: resource_banner
+      purpose: "一条可展示的轮播配置，绑定资源、展示图和构图焦点"
+      capacity: "预计小于 1000 行，单次读取最多 5 条"
+      key_decisions:
+        - "resource_id 必填，点击仍进入资源详情"
+        - "focus_x/focus_y 跟随具体图片，不跟随资源全局 ext"
+        - "不设置 status，配置存在即生效；资源下架或频道隐藏时查询自然过滤"
+      ddl: |
+        CREATE TABLE IF NOT EXISTS `resource_banner` (
+          `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+          `app` varchar(32) NOT NULL COMMENT '应用',
+          `resource_id` bigint unsigned NOT NULL COMMENT '资源ID',
+          `image` varchar(512) NOT NULL COMMENT '轮播图对象 key 或 HTTP(S) 地址',
+          `focus_x` double NOT NULL DEFAULT '0.5' COMMENT '横向焦点 0~1',
+          `focus_y` double NOT NULL DEFAULT '0.5' COMMENT '纵向焦点 0~1',
+          `created_at` bigint NOT NULL COMMENT '创建时间',
+          `updated_at` bigint NOT NULL COMMENT '更新时间',
+          PRIMARY KEY (`id`),
+          KEY `idx_app_resource` (`app`, `resource_id`),
+          KEY `idx_app_updated` (`app`, `updated_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC COMMENT='PSou轮播项';
+    - table: resource_banner_category
+      purpose: "轮播项与一级频道目标分类的多对多关系"
+      capacity: "预计小于 10000 行；每个频道配置数不超过 5 条"
+      key_decisions:
+        - "category_id 本期只允许 parent_id=0 且状态可见的一级分类"
+        - "同一 banner 和 category 只允许一条关系"
+        - "频道侧索引用于首页按 category_id 精确取轮播"
+      ddl: |
+        CREATE TABLE IF NOT EXISTS `resource_banner_category` (
+          `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+          `app` varchar(32) NOT NULL COMMENT '应用',
+          `banner_id` bigint unsigned NOT NULL COMMENT '轮播项ID',
+          `category_id` bigint unsigned NOT NULL COMMENT '一级频道ID',
+          `created_at` bigint NOT NULL COMMENT '创建时间',
+          `updated_at` bigint NOT NULL COMMENT '更新时间',
+          PRIMARY KEY (`id`),
+          UNIQUE KEY `uk_app_banner_category` (`app`, `banner_id`, `category_id`),
+          KEY `idx_app_category` (`app`, `category_id`, `banner_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC COMMENT='PSou轮播目标频道';
+
+  external_interfaces:
+    - name: "PSou 管理端轮播配置"
+      direction: inbound
+      format: "JSON/HTTP"
+      schema: "Banner{id,resourceId,image,focusX,focusY,categoryIds,createdAt,updatedAt}; SaveBanner{resourceId,image,focusX,focusY,categoryIds[]}"
+      sample: '{"resourceId":42,"image":"aabbccdd.png","focusX":0.5,"focusY":0.5,"categoryIds":[11,28]}'
+      pending_items:
+        - "是否需要在轮播图片候选中展示资源预览图，还是只展示资源封面与历史轮播图"
+    - name: "PSou 公共首页聚合"
+      direction: outbound
+      format: "JSON/HTTP"
+      schema: "GET /psou/api/resource/home?categoryId= 继续保持 banners[] 为 PublicResourceItem；cover 使用轮播项 image，bannerFocusX/Y 使用轮播项焦点"
+      sample: '{"category":{"id":11},"banners":[{"id":42,"cover":"https://.../banner.png","bannerFocusX":0.5}],"sections":[]}'
+      pending_items: []
+
+  shared_infrastructure:
+    - name: "资源文件上传与对象地址解析"
+      location: "web/admin-web/src/utils/resource/upload.ts; server/psou/internal/app/resource.go"
+      design: "新上传轮播图继续调用 uploadFile(file,{path:'psou/resource/banner'})，业务表只保存 key；公共接口由现有文件 URL 解析链路批量转换"
+    - name: "首页聚合缓存"
+      location: "server/psou/internal/app/resource_home.go"
+      design: "resourceHomeCache 新增 Invalidate(app,categoryIDs)；轮播保存、更新、删除及影响展示元数据的资源变更需清理旧/新目标频道"
+
+  cross_cutting:
+    - name: "目标分类层级"
+      rule: "轮播目标只允许可见的一级分类；二级分类页当前无轮播位，不保存到目标表"
+      applies_to: "banner service, admin-web, migration"
+    - name: "容量与唯一性"
+      rule: "每个目标频道最多 5 个可展示轮播项；同一资源在同一频道最多一条配置；更新操作需排除自身后校验"
+      applies_to: "banner service, database repository"
+    - name: "展示有效性"
+      rule: "公共查询只返回资源上架、目标频道可见的轮播项；资源下架不得反过来阻止状态切换"
+      applies_to: "banner query, resource status service"
+    - name: "缓存一致性"
+      rule: "任何轮播配置或影响轮播卡片内容的资源变更都要清理目标频道首页缓存"
+      applies_to: "banner service, resource service, app cache"
+
+modules:
+  - id: banner-foundation
+    name: "轮播数据与仓储"
+    scope: "新增 resource_banner、resource_banner_category、实体、仓储接口和 GORM 实现"
+    depends_on: []
+    changes:
+      - repo: "go-platform"
+        location: "server/psou/internal/domain/entity/; server/psou/internal/domain/repository/; server/psou/internal/infra/dbs/"
+        why: "把轮播资格从 resource.is_banner 拆成独立配置与目标频道关系"
+        how:
+          before: "轮播资格是 resource 表全局布尔值，焦点放在 resource.ext"
+          after: "新增 Banner/BannerCategory 实体；仓储提供 ListByResource、ListByCategory、Create、Update、Delete、ListImageCandidates 和按频道计数"
+        test_cases:
+          - scenario: "按频道读取轮播配置"
+            given:
+              - "频道 11 有两条有效轮播"
+              - "资源均已上架"
+            when: "仓储按 app=psou_us,categoryId=11 查询"
+            then:
+              - "只返回属于频道 11 的两条轮播"
+              - "返回字段包含资源元数据、轮播图片和焦点"
+            priority: P0
+      - repo: "go-platform"
+        location: "server/psou/deploy/"
+        why: "部署时需要幂等创建新表并回填现有轮播"
+        how:
+          before: "只有 resource.is_banner 和 resource.ext.bannerFocus"
+          after: "新增两张表；把每个 is_banner=1 资源转成一条 banner，并按 resource_category 去重其一级频道后写入目标关系"
+        test_cases:
+          - scenario: "迁移现有全局轮播"
+            given:
+              - "资源 A is_banner=1，挂在影视/电影和影视/电视剧"
+              - "资源 B is_banner=1，挂在影视/电影和游戏/角色扮演"
+            when: "执行迁移 SQL"
+            then:
+              - "A 生成一个轮播项和目标频道 11"
+              - "B 生成一个轮播项和目标频道 11、28"
+              - "迁移前后各频道首页可见轮播集合一致"
+            priority: P0
+    acceptance_criteria:
+      - "新表可在 psou_us 和 pannso_com 使用 app 字段完全隔离"
+      - "迁移重复执行不会生成重复 banner-category 关系"
+
+  - id: banner-service
+    name: "轮播领域服务"
+    scope: "保存、更新、删除、列表、图片候选、名额校验与旧字段兼容"
+    depends_on:
+      - banner-foundation
+    changes:
+      - repo: "go-platform"
+        location: "server/psou/internal/domain/service/"
+        why: "集中约束目标频道、资源状态、图片和名额，避免 API 层分散判断"
+        how:
+          before: "UpdateBanner 只接受 resourceId+isBanner；ensureBannerQuota 按资源主分类所在频道统计"
+          after: "SaveBanner 接收 resourceId+image+focus+categoryIds；逐频道校验一级分类和 5 条上限；同锁下完成 banner 与 relation 覆盖写入，并同步 is_banner 聚合值供回滚"
+        test_cases:
+          - scenario: "资源只写入指定频道"
+            given:
+              - "资源同时挂在影视和游戏二级分类"
+              - "轮播管理只选择影视"
+            when: "保存轮播"
+            then:
+              - "影视首页出现该轮播"
+              - "游戏首页不出现该轮播"
+            priority: P0
+          - scenario: "更新目标频道"
+            given:
+              - "轮播原目标为影视"
+              - "管理员改为游戏"
+            when: "更新轮播"
+            then:
+              - "影视和游戏两个频道的首页缓存都被清除"
+              - "新请求中只保留游戏展示"
+            priority: P0
+          - scenario: "单频道名额已满"
+            given:
+              - "频道已有 5 条上架资源轮播"
+            when: "为该频道新增第 6 条"
+            then:
+              - "保存失败并返回当前频道最多 5 个"
+              - "数据库不产生半成品配置"
+            priority: P1
+      - repo: "go-platform"
+        location: "server/psou/internal/domain/service/resource.go"
+        why: "移除严格绑定在主分类上的旧 Banner 状态"
+        how:
+          before: "资源换分类、上架时会检查当前 is_banner，并可能被 Banner 名额阻塞"
+          after: "状态切换只校验资源自身合法性；展示查询按资源状态自然过滤；删除资源时在同一事务删除该资源的轮播配置"
+        test_cases:
+          - scenario: "带轮播资源上下架"
+            given:
+              - "资源有轮播配置"
+            when: "资源下架再上架"
+            then:
+              - "状态切换不被旧 Banner 名额阻塞"
+              - "下架时首页不展示，上架后恢复配置频道展示"
+            priority: P0
+    acceptance_criteria:
+      - "保存和更新操作要么全部成功，要么不改变 banner 与 relation"
+      - "旧 PUT /psou/admin/resource/banner 在过渡期仍可调用并映射为兼容行为"
+
+  - id: banner-api
+    name: "接口与首页消费"
+    scope: "Proto、HTTP、公共首页查询、DTO 与缓存失效"
+    depends_on:
+      - banner-service
+    changes:
+      - repo: "go-platform"
+        location: "server/psou/api/resource/proto/"
+        why: "提供资源维度的轮播管理接口，同时保持公共响应兼容"
+        how:
+          before: "只有单 toggle 和全局 focus 接口"
+          after: "新增 GET/POST/PUT/DELETE /psou/admin/banners、GET /psou/admin/banner-assets；ResourceItem 增加只读 bannerCategories；PublicResourceItem 结构不变"
+        test_cases:
+          - scenario: "查询资源轮播管理数据"
+            given:
+              - "资源有两个轮播配置"
+            when: "打开轮播管理弹窗"
+            then:
+              - "返回可配置一级频道、图片候选和两条现有配置"
+            priority: P0
+      - repo: "go-platform"
+        location: "server/psou/internal/app/resource.go; server/psou/internal/app/resource_home.go"
+        why: "前台继续使用现有契约，后端改为精确频道查询"
+        how:
+          before: "GetHome 汇总目标频道全部二级分类并查 is_banner=1 资源"
+          after: "GetHome 按 categoryId 查 resource_banner_category；用 Banner.image 覆盖 PublicResourceItem.cover，用 Banner.focus 覆盖焦点；保存/删除后 Invalidate 受影响频道，并降低浏览器强缓存时间"
+        test_cases:
+          - scenario: "公共首页精确读取"
+            given:
+              - "同一资源在影视和游戏各有一条配置，图片不同"
+            when: "分别请求两个频道首页"
+            then:
+              - "两个频道分别返回各自图片"
+              - "不会互相串频道"
+            priority: P0
+          - scenario: "保存后立即生效"
+            given:
+              - "频道首页已被缓存"
+            when: "管理员修改轮播图"
+            then:
+              - "下一次首页请求不再返回旧图"
+            priority: P0
+    acceptance_criteria:
+      - "web/psou 不修改 banners 数组类型即可切换为新数据"
+      - "接口变更不破坏现有公共客户端"
+
+  - id: banner-admin
+    name: "后台轮播管理弹窗"
+    scope: "资源列表入口、轮播管理弹窗、图片复用/上传、分类与焦点编辑"
+    depends_on:
+      - banner-api
+    changes:
+      - repo: "go-platform"
+        location: "web/admin-web/src/views/apps/psou/resource/index.vue; web/admin-web/src/api/psou/"
+        why: "把资源行操作从一键设置改为可审阅的频道与图片配置"
+        how:
+          before: "设为轮播/取消轮播直接提交 isBanner；构图是独立弹窗"
+          after: "入口统一改为轮播管理；弹窗展示一级频道多选、已有图片网格、上传新图、焦点拖动、已有配置列表；保存时提交 categoryIds+image+focus"
+        test_cases:
+          - scenario: "复用历史图片"
+            given:
+              - "资源已有历史轮播图"
+            when: "打开轮播管理并点击历史图片"
+            then:
+              - "图片成为当前选中图"
+              - "不需要重新上传"
+            priority: P1
+          - scenario: "上传新图片"
+            given:
+              - "管理员选择本地图片"
+            when: "完成裁剪或上传并保存"
+            then:
+              - "图片写入 psou/resource/banner 并只保存对象 key"
+              - "弹窗和资源列表刷新为新配置"
+            priority: P0
+          - scenario: "未选择频道"
+            given:
+              - "管理员未勾选任何一级频道"
+            when: "点击保存"
+            then:
+              - "前端阻止提交并提示至少选择一个频道"
+            priority: P2
+    acceptance_criteria:
+      - "资源列表可显示资源所属轮播频道，而不是单一是/否"
+      - "轮播管理关闭并重新打开后能从服务端恢复配置"
+
+  - id: banner-rollout
+    name: "迁移、回滚与验证"
+    scope: "数据回填、发布顺序、兼容验证和线上核对"
+    depends_on:
+      - banner-foundation
+      - banner-service
+      - banner-api
+      - banner-admin
+    changes:
+      - repo: "go-platform"
+        location: "server/psou/deploy/"
+        why: "保证切换期间旧代码可回滚且线上展示不丢失"
+        how:
+          before: "直接依赖 resource.is_banner"
+          after: "先建表并回填；再发布新后端与前端；新代码写新表并同步旧字段；稳定后再单独迁移删除旧字段"
+        test_cases:
+          - scenario: "发布回滚"
+            given:
+              - "新版本已创建只针对影视的轮播"
+            when: "回滚到旧版本"
+            then:
+              - "is_banner 已同步为 1，旧版本至少可展示该资源"
+              - "新表保留，可再次升级恢复精确频道配置"
+            priority: P1
+    acceptance_criteria:
+      - "线上回填核查记录可用于逐频道核对"
+      - "没有在首个版本直接删除 is_banner 或 resource.ext.bannerFocus"
+
+api_changes:
+  - endpoint: "GET /psou/admin/banners"
+    after: "按 resourceId 返回轮播配置、焦点、图片与目标频道"
+    breaking: false
+  - endpoint: "GET /psou/admin/banner-assets"
+    after: "返回资源封面、历史轮播图和可复用图片候选"
+    breaking: false
+  - endpoint: "POST /psou/admin/banners"
+    after: "创建一条绑定资源、图片、焦点和目标频道集合的轮播配置"
+    breaking: false
+  - endpoint: "PUT /psou/admin/banners"
+    after: "更新轮播图片、焦点和目标频道集合"
+    breaking: false
+  - endpoint: "DELETE /psou/admin/banners"
+    after: "删除轮播配置及其频道关系"
+    breaking: false
+  - endpoint: "PUT /psou/admin/resource/banner"
+    before: "请求体 {id,isBanner} 控制全局轮播布尔值"
+    after: "废弃入口，过渡期映射为整资源兼容操作或返回不可用提示"
+    breaking: true
+    migration: "新 admin-web 发布后不再调用；保留菜单权限与接口至少一个发布周期，待确认无调用方后删除"
+  - endpoint: "PUT /psou/admin/resource/banner/focus"
+    before: "请求体 {id,x,y} 修改资源全局焦点"
+    after: "新管理弹窗使用 bannerId 修改具体轮播项焦点；旧入口过渡期同步第一条配置或废弃"
+    breaking: true
+    migration: "新接口迁移完成前保留旧入口，旧版本回滚仍可读取 resource.ext.bannerFocus"
+  - endpoint: "GET /psou/api/resource/home"
+    before: "按频道下全部二级分类和 resource.is_banner 聚合轮播"
+    after: "按请求频道精确读取轮播配置，响应结构不变"
+    breaking: false
+
+reuse_decision:
+  - type: mixed
+    file: "web/admin-web/src/utils/resource/upload.ts"
+    reason: "直接复用现有分片上传、秒传和对象 key 返回契约，只新增上传目录"
+    confidence_from_analyze: high
+  - type: mixed
+    file: "web/admin-web/src/views/apps/psou/resource/index.vue"
+    reason: "复用现有资源列表、图片焦点拖动和弹窗组件，改造入口与状态模型"
+    confidence_from_analyze: high
+  - type: new
+    file: "server/psou/internal/domain/entity/banner.go"
+    reason: "现有 recipe/partyaffairs Banner 与 PSou 资源、分类和应用隔离规则不同，不跨域复用"
+    confidence_from_analyze: high
+
+conventions:
+  - type: layering
+    pattern: "entity -> repository -> domain service -> app/proto -> admin-web"
+    source: "server/psou"
+  - type: locking
+    pattern: "多分类/名额相关写入使用 acquireSharedCategoryLock，单资源写入叠加 resource lock"
+    source: "server/psou/internal/domain/service/resource.go"
+  - type: response
+    pattern: "app 层批量解析对象 key 为 HTTP URL，公共响应不泄露对象 key"
+    source: "server/psou/internal/app/resource.go"
+  - type: UI
+    pattern: "分类一次拉全量树，channelOptions 提供一级分类，categoryOptions 提供二级分类"
+    source: "web/admin-web/src/views/apps/psou/useCategoryOptions.ts"
+
+failure_anticipation:
+  - concern: "多实例下只清理当前进程的本地首页缓存"
+    impact: "其他实例可能在 TTL 内继续返回旧轮播"
+    strategy: "确认 psou 部署实例数；若多实例，使用 Redis INCR 频道版本并将版本加入本地缓存键，或订阅 Redis 失效消息"
+    affected_modules:
+      - banner-api
+  - concern: "浏览器已缓存的 /resource/home 响应不会因服务端 Invalidate 自动失效"
+    impact: "后台修改后用户仍看到旧图"
+    strategy: "将 Cache-Control 从 public,max-age=1800 改为 no-cache 或短时 max-age，并配合服务端缓存失效"
+    affected_modules:
+      - banner-api
+  - concern: "并发保存突破单频道 5 条上限"
+    impact: "频道出现 6 条轮播"
+    strategy: "保存流程持有 app 级分类共享锁，在同一事务内按目标频道计数并写入"
+    affected_modules:
+      - banner-service
+  - concern: "资源下架或删除后遗留孤立轮播"
+    impact: "配置列表脏数据或空引用"
+    strategy: "公共查询过滤上架资源；删除资源事务内显式删除 banner 与 relation；增加巡检 SQL"
+    affected_modules:
+      - banner-service
+  - concern: "迁移后旧全局行为与分频道行为不一致"
+    impact: "某些频道轮播丢失或错误出现"
+    strategy: "回填时按 resource_category 的一级父分类生成目标集合，发布前对每个一级频道比对迁移前后 banner resourceId 集合"
+    affected_modules:
+      - banner-rollout
+
+evolvability:
+  irreversible_decisions:
+    - decision: "新表使用 category_id 关系而不是在 resource 增加更多布尔字段"
+      reversibility: reversible
+      note: "保留旧字段一个周期即可回滚；新表可独立删除"
+    - decision: "本期轮播项必须绑定 resource_id"
+      reversibility: reversible
+      note: "后续可允许空 resource_id 并补 title/target_url"
+  tech_debt:
+    - "过渡期同时维护新表和 resource.is_banner 聚合值，稳定后应单独清理旧字段、旧 API 和旧菜单权限"
+    - "当前前后端 Proto 生成物入库，修改 proto 后必须按仓库工具链重新生成并检查 diff"
+  operability:
+    deployment: "建表与回填 -> 新后端 -> 新 admin-web -> 核对展示 -> 独立发布清理旧字段"
+    monitoring: "记录 banner 保存/删除成功失败、单频道条数、首页缓存 miss/evict；告警保存失败率与目标频道超限"
+    diagnostics: "通过 banner id、resource id、category id 查询两张新表和首页缓存键 app:categoryId"
+
+migration:
+  deployment_order:
+    - banner-foundation
+    - banner-service
+    - banner-api
+    - banner-admin
+    - banner-rollout
+  transition_strategy: "双读切换：先创建并回填新表；新代码只读新表；保存时同步 legacy 聚合字段供回滚；旧接口保留一个发布周期"
+  rollback_plan:
+    - step: "新表与回填 SQL"
+      rollback_action: "停止回填并保留新表，旧代码仍读取 is_banner"
+    - step: "新后端"
+      rollback_action: "回滚容器版本；resource.is_banner 和 resource.ext.bannerFocus 保持最后一次同步值"
+    - step: "新 admin-web"
+      rollback_action: "回滚前端版本；旧菜单权限和旧接口在过渡期仍存在"
+    - step: "最终清理旧字段"
+      rollback_action: "清理必须作为独立发布；清理前保留数据库备份和旧字段快照表"
+  canary_strategy: "先对 pannso_com 或非主用 app 开启完整回归，再发布 psou_us；按频道核对轮播 resourceId、图片和顺序"

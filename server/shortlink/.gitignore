@@ -1,0 +1,10 @@
+tmp
+.idea
+.vscode
+.prd
+.env
+.DS_Store
+shortlink
+third_party/google
+third_party/validate
+third_party/errorsx

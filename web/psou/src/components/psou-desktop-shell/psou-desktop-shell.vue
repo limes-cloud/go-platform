@@ -26,6 +26,8 @@ const props = withDefaults(defineProps<{
   searchKeyword?: string
   topbarFadeStart?: number
   back?: boolean
+  searchVisible?: boolean
+  searchCentered?: boolean
 }>(), {
   sidebar: 'channels',
   overlay: false,
@@ -38,6 +40,8 @@ const props = withDefaults(defineProps<{
   searchKeyword: '',
   topbarFadeStart: 400,
   back: false,
+  searchVisible: true,
+  searchCentered: false,
 })
 
 const emit = defineEmits<{
@@ -273,7 +277,11 @@ onBeforeUnmount(() => {
           </view>
           <PsouBrand v-else @click="goHome" />
         </view>
-        <view class="psou-pc__topbar-search">
+        <view
+          v-if="searchVisible"
+          class="psou-pc__topbar-search"
+          :class="{ 'psou-pc__topbar-search--centered': searchCentered }"
+        >
           <PsouSearchField
             v-model="keyword"
             show-kbd
@@ -463,6 +471,12 @@ onBeforeUnmount(() => {
   max-width: 480px;
   flex: 0 1 480px;
   margin-left: auto;
+}
+
+.psou-pc__topbar-search--centered {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .psou-pc__content {

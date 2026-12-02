@@ -13,6 +13,10 @@ defineOptions({
 
 const props = withDefaults(defineProps<{
   cover?: string
+  /** 多图轮播：有值时优先于 cover，多张时自动切换 */
+  covers?: string[]
+  /** 轮播间隔（毫秒） */
+  interval?: number
   tone?: CoverTone
   glyph?: string
   variant?: 'page' | 'desktop' | 'slide' | 'slide-desktop'
@@ -21,8 +25,12 @@ const props = withDefaults(defineProps<{
   focusY?: number
   /** 懒加载封面：滚动进入视口附近后才请求图片，轮播非首屏可用。 */
   lazy?: boolean
+  /** 竖图背景：按图片比例向下延伸展示，底部渐隐（需页面允许 overflow 外露） */
+  bleed?: boolean
 }>(), {
   cover: '',
+  covers: () => [],
+  interval: 5000,
   tone: 'teal',
   glyph: '',
   variant: 'page',
@@ -30,6 +38,7 @@ const props = withDefaults(defineProps<{
   focusX: 0.5,
   focusY: 0.5,
   lazy: false,
+  bleed: false,
 })
 
 const clampFocus = (value: number) => Math.min(1, Math.max(0, value))
@@ -38,8 +47,37 @@ const REFERENCE_FOCUS_ASPECT = 12 / 5
 const isH5 = getPlatform().startsWith('web')
 const heroRef = ref<HTMLElement | null>(null)
 const { inView } = useInView(heroRef, { enabled: props.lazy })
-const activeCover = computed(() => (props.lazy && !inView.value) ? '' : props.cover)
+const slides = computed(() => {
+  const source = props.covers?.length ? props.covers : [props.cover]
+  return [...new Set(source.map(item => String(item || '').trim()).filter(Boolean))]
+})
+const slideIndex = ref(0)
+const activeCover = computed(() => {
+  if (props.lazy && !inView.value)
+    return ''
+  return slides.value[slideIndex.value] || ''
+})
+const loadedSlides = ref<string[]>([])
+const activeSlides = computed(() => activeCover.value ? loadedSlides.value : [])
+let slideTimer: ReturnType<typeof setInterval> | null = null
+
+function stopSlideTimer() {
+  if (slideTimer) {
+    clearInterval(slideTimer)
+    slideTimer = null
+  }
+}
+
+function startSlideTimer() {
+  stopSlideTimer()
+  if (slides.value.length <= 1)
+    return
+  slideTimer = setInterval(() => {
+    slideIndex.value = (slideIndex.value + 1) % slides.value.length
+  }, Math.max(2000, props.interval))
+}
 const containerAspect = ref(0)
+const containerSize = ref({ width: 0, height: 0 })
 const imageAspect = ref(0)
 let imageLoadToken = 0
 let resizeObserver: ResizeObserver | null = null
@@ -77,6 +115,7 @@ function measureContainerAspect() {
   const rect = element.getBoundingClientRect()
   if (rect.width > 0 && rect.height > 0) {
     containerAspect.value = rect.width / rect.height
+    containerSize.value = { width: rect.width, height: rect.height }
   }
 }
 
@@ -104,7 +143,16 @@ function loadImageAspect() {
   image.src = activeCover.value
 }
 
-watch([() => props.cover, inView], loadImageAspect, { immediate: true })
+watch(activeCover, loadImageAspect, { immediate: true })
+watch(slides, () => {
+  slideIndex.value = 0
+  loadedSlides.value = slides.value.slice(0, 1)
+  startSlideTimer()
+}, { immediate: true })
+watch(activeCover, (cover) => {
+  if (cover && !loadedSlides.value.includes(cover))
+    loadedSlides.value = [...loadedSlides.value, cover]
+}, { immediate: true })
 
 onMounted(() => {
   if (!isH5) {
@@ -122,6 +170,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopSlideTimer()
   resizeObserver?.disconnect()
   resizeObserver = null
   if (typeof window !== 'undefined') {
@@ -159,17 +208,85 @@ const coverStyle = computed(() => {
     backgroundPosition: `${x}% ${y}%`,
   }
 })
+
+const bleedActive = computed(() => props.bleed && imageAspect.value > 0 && imageAspect.value < 1)
+const desktopBleed = computed(() => props.variant === 'desktop' || props.variant === 'slide-desktop')
+const backdropHeight = computed(() => {
+  const { width, height } = containerSize.value
+  if (!props.bleed || !width || !height) {
+    return 0
+  }
+  if (!bleedActive.value) {
+    return height
+  }
+  // PC 端左右铺满、上下居中裁切，只保留 hero 下方的渐隐延伸
+  if (desktopBleed.value) {
+    return height + 240
+  }
+  return width / imageAspect.value
+})
+
+const bleedOverlayStyle = computed(() => {
+  const heroHeight = containerSize.value.height
+  if (!props.bleed || !heroHeight || !backdropHeight.value) {
+    return undefined
+  }
+  const overlayHeight = Math.max(heroHeight, Math.min(backdropHeight.value, heroHeight + 240))
+  const stop = Math.round((heroHeight / overlayHeight) * 1000) / 10
+  return {
+    '--psou-bleed-height': `${overlayHeight}px`,
+    '--psou-bleed-overlay': `linear-gradient(180deg, rgba(3, 7, 15, 0.05) 0%, rgba(3, 7, 15, 0.7) ${stop}%, rgba(3, 7, 15, 0) 100%)`,
+  }
+})
+
+function slideStyle(slide: string) {
+  const base = (slide === activeCover.value && coverStyle.value) || {
+    backgroundImage: `url("${slide}")`,
+    backgroundPosition: 'center',
+  }
+  if (!props.bleed || !backdropHeight.value) {
+    return base
+  }
+
+  const style: Record<string, string> = { ...base, height: `${backdropHeight.value}px` }
+  if (bleedActive.value && desktopBleed.value) {
+    style.backgroundSize = '100% auto'
+    style.backgroundPosition = 'center'
+  }
+  else {
+    style.backgroundSize = bleedActive.value ? 'contain' : 'cover'
+    style.backgroundPosition = bleedActive.value ? 'top center' : 'center'
+  }
+
+  const heroHeight = containerSize.value.height
+  const fadeStart = Math.min(backdropHeight.value, heroHeight * 0.8)
+  const fadeEnd = Math.min(backdropHeight.value, heroHeight + 240)
+  const mask = `linear-gradient(180deg, #000 0px, #000 ${fadeStart}px, transparent ${fadeEnd}px)`
+  style.maskImage = mask
+  style.webkitMaskImage = mask
+  return style
+}
 </script>
 
 <template>
   <view
     ref="heroRef"
     class="psou-tone-hero"
-    :class="[`psou-tone--${tone}`, `psou-tone-hero--${variant}`]"
-    :style="height ? { height } : undefined"
+    :class="[
+      `psou-tone--${tone}`,
+      `psou-tone-hero--${variant}`,
+      { 'psou-tone-hero--bleed': bleed, 'psou-tone-hero--bleeding': bleedActive },
+    ]"
+    :style="[{ height: height || undefined }, bleedOverlayStyle]"
   >
     <!-- #ifdef H5 -->
-    <view v-if="activeCover" class="psou-tone-hero__cover psou-tone-hero__cover--background" :style="coverStyle" />
+    <view
+      v-for="slide in activeSlides"
+      :key="slide"
+      class="psou-tone-hero__cover psou-tone-hero__cover--background"
+      :class="{ 'is-active': slide === activeCover }"
+      :style="slideStyle(slide)"
+    />
     <!-- #endif -->
     <!-- #ifndef H5 -->
     <image v-if="activeCover" class="psou-tone-hero__cover" :src="activeCover" mode="aspectFill" lazy-load />
@@ -262,6 +379,12 @@ const coverStyle = computed(() => {
 .psou-tone-hero__cover--background {
   background-repeat: no-repeat;
   background-size: cover;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.psou-tone-hero__cover--background.is-active {
+  opacity: 1;
 }
 
 .psou-tone-hero--slide-desktop .psou-tone-hero__cover {
@@ -297,6 +420,15 @@ const coverStyle = computed(() => {
 
 .psou-tone-hero--slide-desktop::after {
   background: linear-gradient(180deg, rgba(2, 6, 8, 0.08), rgba(2, 6, 8, 0.18) 40%, rgba(2, 6, 8, 1));
+}
+
+.psou-tone-hero--bleed {
+  overflow: visible;
+}
+
+.psou-tone-hero--bleeding::after {
+  height: var(--psou-bleed-height, 100%);
+  background: var(--psou-bleed-overlay, linear-gradient(180deg, rgba(3, 7, 15, 0.05), rgba(3, 7, 15, 0.6)));
 }
 
 .psou-tone-hero__pattern {

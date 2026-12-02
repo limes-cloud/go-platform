@@ -1,0 +1,229 @@
+syntax = "proto3";
+
+package amei.api.account;
+
+import "validate/validate.proto";
+
+option go_package = "github.com/limes-cloud/amei/api/account;account";
+
+message AccountItem {
+  uint64 id = 1;
+  string platform = 2;
+  string userId = 3;
+  string name = 4;
+  bool hasToken = 5;
+  int32 status = 6;
+  string reason = 7;
+  string ext = 8;
+  int64 checkedAt = 9;
+  int64 createdAt = 10;
+  int64 updatedAt = 11;
+  repeated uint64 groupIds = 12;
+}
+
+message AccountGroupItem {
+  uint64 id = 1;
+  string name = 2;
+  uint64 accountCount = 3;
+  int64 createdAt = 4;
+  int64 updatedAt = 5;
+}
+
+message AccountChannelItem {
+  uint64 id = 1;
+  uint64 accountId = 2;
+  string channelCode = 3;
+  string channelUserId = 4;
+  reserved 5;
+  int32 status = 6;
+  int32 priority = 7;
+  int64 quota = 8 [(validate.rules).int64.gte = -1];
+  uint64 usedQuota = 9;
+  string reason = 10;
+  string ext = 11;
+  int64 checkedAt = 12;
+  int64 createdAt = 13;
+  int64 updatedAt = 14;
+}
+
+message GetAccountRequest {
+  uint64 accountId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message GetAccountResponse {
+  AccountItem account = 1;
+}
+
+message ListAccountRequest {
+  uint32 page = 1 [(validate.rules).uint32.gt = 0];
+  uint32 pageSize = 2 [(validate.rules).uint32 = {
+    gt: 0
+    lte: 200
+  }];
+  optional string platform = 3 [(validate.rules).string.max_len = 32];
+  optional string userId = 4 [(validate.rules).string.max_len = 128];
+  optional string name = 5 [(validate.rules).string.max_len = 128];
+  optional int32 status = 6;
+  optional uint64 groupId = 7 [(validate.rules).uint64.gt = 0];
+}
+
+message ListAccountResponse {
+  uint32 total = 1;
+  repeated AccountItem list = 2;
+}
+
+message CreateAccountRequest {
+  string platform = 1 [(validate.rules).string = {min_len: 1, max_len: 32}];
+  optional string userId = 2 [(validate.rules).string.max_len = 128];
+  string name = 3 [(validate.rules).string.max_len = 128];
+  string token = 4 [(validate.rules).string.max_len = 1048576];
+  string qrTicket = 5 [(validate.rules).string.max_len = 128];
+  string ext = 6 [(validate.rules).string.max_len = 1048576];
+  repeated uint64 groupIds = 7;
+}
+
+message CreateAccountResponse {
+  uint64 id = 1;
+}
+
+message UpdateAccountRequest {
+  uint64 id = 1 [(validate.rules).uint64.gt = 0];
+  optional string name = 2 [(validate.rules).string.max_len = 128];
+  optional string token = 3 [(validate.rules).string.max_len = 1048576];
+  optional string qrTicket = 4 [(validate.rules).string.max_len = 128];
+  optional int32 status = 5;
+  optional string reason = 6 [(validate.rules).string.max_len = 512];
+  optional string ext = 7 [(validate.rules).string.max_len = 1048576];
+  repeated uint64 groupIds = 8;
+  optional bool groupsProvided = 9;
+}
+
+message UpdateAccountResponse {}
+
+message DeleteAccountRequest {
+  uint64 accountId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message DeleteAccountResponse {}
+
+message GetAccountGroupRequest {
+  uint64 accountGroupId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message GetAccountGroupResponse {
+  AccountGroupItem accountGroup = 1;
+}
+
+message ListAccountGroupRequest {
+  uint32 page = 1 [(validate.rules).uint32.gt = 0];
+  uint32 pageSize = 2 [(validate.rules).uint32 = {
+    gt: 0
+    lte: 200
+  }];
+  optional string name = 3 [(validate.rules).string.max_len = 128];
+}
+
+message ListAccountGroupResponse {
+  uint32 total = 1;
+  repeated AccountGroupItem list = 2;
+}
+
+message CreateAccountGroupRequest {
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 128}];
+}
+
+message CreateAccountGroupResponse {
+  uint64 id = 1;
+}
+
+message UpdateAccountGroupRequest {
+  uint64 id = 1 [(validate.rules).uint64.gt = 0];
+  optional string name = 2 [(validate.rules).string = {min_len: 1, max_len: 128}];
+}
+
+message UpdateAccountGroupResponse {}
+
+message DeleteAccountGroupRequest {
+  uint64 accountGroupId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message DeleteAccountGroupResponse {}
+
+message CheckAccountRequest {
+  uint64 accountId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message CheckAccountResponse {
+  bool valid = 1;
+  int32 status = 2;
+  string reason = 3;
+  int64 checkedAt = 4;
+}
+
+message CreateAccountQRSessionRequest {
+  string platform = 1 [(validate.rules).string = {min_len: 1, max_len: 32}];
+}
+
+message CreateAccountQRSessionResponse {
+  string sessionId = 1;
+  string image = 2;
+  int64 expiresAt = 3;
+}
+
+message GetAccountQRSessionRequest {
+  string sessionId = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];
+}
+
+message GetAccountQRSessionResponse {
+  string state = 1;
+  string qrTicket = 2;
+  string accountName = 3;
+}
+
+message GetAccountChannelRequest {
+  uint64 accountChannelId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message GetAccountChannelResponse {
+  AccountChannelItem accountChannel = 1;
+}
+
+message ListAccountChannelRequest {
+  uint64 accountId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message ListAccountChannelResponse {
+  repeated AccountChannelItem list = 1;
+}
+
+message CreateAccountChannelRequest {
+  uint64 accountId = 1 [(validate.rules).uint64.gt = 0];
+  string channelCode = 2 [(validate.rules).string = {min_len: 1, max_len: 32}];
+  reserved 3, 4;
+  int32 priority = 5;
+  int64 quota = 6 [(validate.rules).int64.gte = -1];
+  string ext = 7 [(validate.rules).string.max_len = 1048576];
+}
+
+message CreateAccountChannelResponse {
+  uint64 id = 1;
+}
+
+message UpdateAccountChannelRequest {
+  uint64 id = 1 [(validate.rules).uint64.gt = 0];
+  reserved 2, 3;
+  optional int32 status = 4;
+  optional int32 priority = 5;
+  optional int64 quota = 6 [(validate.rules).int64.gte = -1];
+  optional string reason = 7 [(validate.rules).string.max_len = 512];
+  optional string ext = 8 [(validate.rules).string.max_len = 1048576];
+}
+
+message UpdateAccountChannelResponse {}
+
+message DeleteAccountChannelRequest {
+  uint64 accountChannelId = 1 [(validate.rules).uint64.gt = 0];
+}
+
+message DeleteAccountChannelResponse {}
+

@@ -1,6 +1,7 @@
 import type {
   Category,
   CategoryResourcesReply,
+  CheckLinksReply,
   GetResourceHomeReply,
   ResourceDetailReply,
   SearchResourcesReply,
@@ -9,6 +10,7 @@ import type {
   TransferResourceReply,
 } from './type'
 import {
+  CheckSearchLinks,
   GetClientCategories,
   GetClientCategoryChildren,
   GetClientCategoryResources,
@@ -63,6 +65,10 @@ export async function incrementResourceClick(resourceId: number): Promise<void> 
 
 export function quickSearchResources(keyword: string): Promise<SearchResourcesReply> {
   return QuickSearchResources(keyword.trim())
+}
+
+export function checkSearchLinks(tokens: string[]): Promise<CheckLinksReply> {
+  return CheckSearchLinks({ tokens })
 }
 
 export function transferSearchResource(token: string): Promise<TransferResourceReply> {

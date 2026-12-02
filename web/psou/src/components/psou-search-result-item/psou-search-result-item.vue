@@ -19,9 +19,19 @@ const props = withDefaults(defineProps<{
   extracting: false,
 })
 
-defineEmits<{
+const emit = defineEmits<{
   extract: [resource: SearchResultItem]
 }>()
+
+const linkCheckPresentation = {
+  pending: { label: '正在检查链接', tone: 'pending', icon: '', iconColor: '' },
+  ok: { label: '链接有效', tone: 'ok', icon: 'checkmark-circle', iconColor: '#6ee7b7' },
+  bad: { label: '链接已失效', tone: 'bad', icon: 'close-circle', iconColor: '#fca5a5' },
+  locked: { label: '需要提取码', tone: 'locked', icon: '', iconColor: '' },
+  uncertain: { label: '暂未确认链接状态', tone: 'uncertain', icon: '', iconColor: '' },
+  unsupported: { label: '暂不支持检测', tone: 'uncertain', icon: '', iconColor: '' },
+  invalid: { label: '链接凭证已失效', tone: 'bad', icon: 'close-circle', iconColor: '#fca5a5' },
+} as const
 
 interface PlatformDisplay {
   label: string
@@ -41,12 +51,42 @@ const sourceName = computed(() => {
   const separatorIndex = source.indexOf(':')
   return separatorIndex > 0 ? source.slice(separatorIndex + 1) : source
 })
+
+const checkDisplay = computed(() => {
+  const state = props.resource.check?.state
+  if (!state)
+    return null
+  return {
+    ...linkCheckPresentation[state],
+    summary: props.resource.check?.summary || linkCheckPresentation[state].label,
+  }
+})
+
+const extractionBlocked = computed(() => {
+  const state = props.resource.check?.state
+  return state === 'bad' || state === 'locked' || state === 'invalid' || state === 'unsupported'
+})
+
+const actionLabel = computed(() => {
+  if (props.extracting)
+    return '提取中'
+  return extractionBlocked.value ? '不可提取' : '提取'
+})
+
+function handleExtract() {
+  if (!extractionBlocked.value)
+    emit('extract', props.resource)
+}
 </script>
 
 <template>
   <view class="psou-result" :class="{ 'psou-result--detailed': detailed }">
     <view class="psou-result__top">
-      <view class="psou-result__platform" :style="{ backgroundColor: platform.color }">
+      <view
+        class="psou-result__platform"
+        :class="{ 'is-uc': resource.platform === 'uc' }"
+        :style="{ backgroundColor: platform.color }"
+      >
         <image
           v-if="platform.icon"
           class="psou-result__platform-icon"
@@ -62,11 +102,31 @@ const sourceName = computed(() => {
       </text>
       <view
         class="psou-result__action"
-        :class="{ 'is-loading': extracting }"
-        @click.stop="$emit('extract', resource)"
+        :class="{ 'is-loading': extracting, 'is-disabled': extractionBlocked }"
+        @click.stop="handleExtract"
       >
-        {{ extracting ? '提取中' : '提取' }}
+        {{ actionLabel }}
       </view>
+    </view>
+    <view v-if="checkDisplay" class="psou-result__check" :class="`is-${checkDisplay.tone}`">
+      <u-loading
+        v-if="checkDisplay.tone === 'pending'"
+        mode="circle"
+        color="#93c5fd"
+        :size="14"
+      />
+      <u-icon
+        v-else-if="checkDisplay.icon"
+        :name="checkDisplay.icon"
+        :color="checkDisplay.iconColor"
+        size="14px"
+      />
+      <text class="psou-result__check-label">
+        {{ checkDisplay.label }}
+      </text>
+      <text v-if="checkDisplay.summary !== checkDisplay.label" class="psou-result__check-summary">
+        {{ checkDisplay.summary }}
+      </text>
     </view>
     <view v-if="sourceName" class="psou-result__promo">
       <text class="psou-result__promo-text">
@@ -129,6 +189,12 @@ const sourceName = computed(() => {
   height: 100%;
 }
 
+.psou-result__platform.is-uc .psou-result__platform-icon {
+  box-sizing: border-box;
+  padding: 8px;
+  filter: brightness(0) invert(1);
+}
+
 .psou-result__platform-glyph {
   color: #fff;
 }
@@ -168,6 +234,65 @@ const sourceName = computed(() => {
 .psou-result__action.is-loading {
   opacity: 0.58;
   pointer-events: none;
+}
+
+.psou-result__action.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  background: #4b5563;
+  box-shadow: none;
+}
+
+.psou-result__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: var(--psou-text-2);
+  font-size: $font-normal;
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.psou-result__check-label {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.psou-result__check-summary {
+  min-width: 0;
+  color: var(--psou-text-3);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.psou-result__check.is-pending {
+  color: #93c5fd;
+}
+
+.psou-result__check.is-ok {
+  border-color: rgba(52, 211, 153, 0.24);
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.psou-result__check.is-bad {
+  border-color: rgba(248, 113, 113, 0.24);
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.psou-result__check.is-locked {
+  border-color: rgba(251, 191, 36, 0.24);
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.psou-result__check.is-uncertain {
+  color: #cbd5e1;
 }
 
 .psou-result__promo {

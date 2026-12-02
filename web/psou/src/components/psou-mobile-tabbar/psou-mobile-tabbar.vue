@@ -25,6 +25,7 @@ const allItems: Array<{
 }> = [
   { key: 'home', text: '首页', iconPath: 'home', selectedIconPath: 'home-fill', url: PSOU_ROUTES.home },
   { key: 'category', text: '分类', iconPath: 'grid', selectedIconPath: 'grid-fill', url: PSOU_ROUTES.category },
+  { key: 'search', text: '搜索', iconPath: 'search', selectedIconPath: 'search', url: PSOU_ROUTES.search },
 ]
 
 const items = allItems

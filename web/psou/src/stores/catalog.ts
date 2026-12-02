@@ -5,7 +5,6 @@ import { fetchCategoryChildren, fetchRootCategories } from '@/api/psou/service'
 
 export const useCatalogStore = defineStore('catalog', () => {
   const channelId = ref<ChannelId>('film')
-  const searchKeyword = ref('')
   const rootCategories = ref<Category[]>([])
   const childrenByParentId = ref<Record<string, Category[]>>({})
   const parentIdByCategoryId = ref<Record<string, number>>({})
@@ -19,10 +18,6 @@ export const useCatalogStore = defineStore('catalog', () => {
 
   function setChannel(value: ChannelId) {
     channelId.value = value
-  }
-
-  function setSearchKeyword(value: string) {
-    searchKeyword.value = value.trim()
   }
 
   async function ensureRootCategories(force = false): Promise<Category[]> {
@@ -103,11 +98,9 @@ export const useCatalogStore = defineStore('catalog', () => {
 
   return {
     channelId,
-    searchKeyword,
     rootCategories,
     homeCategory,
     setChannel,
-    setSearchKeyword,
     ensureRootCategories,
     ensureCategoryChildren,
     setCategoryParent,

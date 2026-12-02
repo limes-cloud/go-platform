@@ -5,6 +5,7 @@ export const PSOU_ROUTES = {
   catalogChannel: '/pages/category/channel',
   resourceDetail: '/pages/resource/detail',
   search: '/pages/search/index',
+  searchResult: '/pages/search/detail',
 } as const
 
 function currentRoute() {
@@ -42,6 +43,14 @@ export function openCatalogChannelPage(catalogId: number | string) {
 
 export function openSearchPage() {
   uni.reLaunch({ url: PSOU_ROUTES.search })
+}
+
+export function openSearchResultPage(keyword: string) {
+  uni.navigateTo({
+    url: withQuery(PSOU_ROUTES.searchResult, {
+      q: keyword.trim() || undefined,
+    }),
+  })
 }
 
 export function openCategoryDetailPage(

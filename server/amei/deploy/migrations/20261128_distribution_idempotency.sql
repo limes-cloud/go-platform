@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS `distribution_attempt` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `app` varchar(32) NOT NULL,
+  `platform_code` varchar(32) NOT NULL,
+  `channel_code` varchar(32) NOT NULL,
+  `idempotency_key` varchar(128) NOT NULL,
+  `request_hash` char(64) NOT NULL,
+  `status` varchar(32) NOT NULL,
+  `result` mediumtext NOT NULL,
+  `error_code` varchar(64) NOT NULL DEFAULT '',
+  `platform_error_code` varchar(64) NOT NULL DEFAULT '',
+  `error_message` varchar(1024) NOT NULL DEFAULT '',
+  `retry_after_ms` bigint NOT NULL DEFAULT '0',
+  `action` text NOT NULL,
+  `created_at` bigint NOT NULL,
+  `updated_at` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_distribution_idempotency` (`app`, `platform_code`, `channel_code`, `idempotency_key`),
+  KEY `idx_distribution_attempt_status` (`app`, `status`, `updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='分发发布幂等记录';

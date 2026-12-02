@@ -61,6 +61,13 @@ echo "==> build ai-agent (${TARGET_OS}/${TARGET_ARCH})"
     "$GO_BIN" build -trimpath -ldflags="-s -w" -o "$HERE/dist/ai-agent" .
 )
 
+echo "==> build shortlink (${TARGET_OS}/${TARGET_ARCH})"
+(
+  cd "$ROOT/server/shortlink"
+  GOTOOLCHAIN=local CGO_ENABLED=0 GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" \
+    "$GO_BIN" build -trimpath -ldflags="-s -w" -o "$HERE/dist/shortlink" .
+)
+
 echo "==> build web-server (${TARGET_OS}/${TARGET_ARCH})"
 (
   cd "$HERE/web-server"
@@ -72,14 +79,16 @@ mkdir -p \
   "$HERE/assets/configure" \
   "$HERE/assets/manager" \
   "$HERE/assets/resource" \
-  "$HERE/assets/gateway"
+  "$HERE/assets/gateway" \
+  "$HERE/assets/shortlink"
 
 cp -R "$ROOT/server/configure/deploy" "$HERE/assets/configure/"
 cp -R "$ROOT/server/manager/static" "$HERE/assets/manager/"
 cp -R "$ROOT/server/resource/static" "$HERE/assets/resource/"
 cp -R "$ROOT/server/gateway/deploy" "$HERE/assets/gateway/"
+cp -R "$ROOT/server/shortlink/conf" "$HERE/assets/shortlink/"
 
-for name in configure manager resource gateway cron ai-agent; do
+for name in configure manager resource gateway cron ai-agent shortlink; do
   [[ -f "$HERE/conf/$name.yaml" ]] || { echo "missing conf/$name.yaml" >&2; exit 1; }
 done
 

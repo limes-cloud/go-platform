@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS `gw_route` (
   `priority` INT NOT NULL DEFAULT 0,
   `match_expression` VARCHAR(4096) NOT NULL,
   `rewrites` JSON NULL,
+  `rewrites_order` VARCHAR(16) NOT NULL DEFAULT 'before' COMMENT 'rewrite 动作执行时机：before/after',
   `upstream` JSON NULL,
   `response` JSON NULL,
   `middlewares` JSON NULL,
@@ -28,6 +29,18 @@ SET @has_rewrites := (
 );
 SET @sql := IF(@has_rewrites = 0,
   'ALTER TABLE `gw_route` ADD COLUMN `rewrites` JSON NULL AFTER `match_expression`',
+  'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- rewrite 执行时机（20261123_gateway_rewrites_order.sql），已有库按需补列。
+SET @has_rewrites_order := (
+  SELECT COUNT(*) FROM information_schema.columns
+  WHERE table_schema = DATABASE() AND table_name = 'gw_route' AND column_name = 'rewrites_order'
+);
+SET @sql := IF(@has_rewrites_order = 0,
+  'ALTER TABLE `gw_route` ADD COLUMN `rewrites_order` VARCHAR(16) NOT NULL DEFAULT ''before'' COMMENT ''rewrite 动作执行时机：before/after'' AFTER `rewrites`',
   'SELECT 1');
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
@@ -84,6 +97,34 @@ SELECT
   NULL,
   NULL
 WHERE NOT EXISTS (SELECT 1 FROM `gw_route` WHERE `name` = '盘搜 SEO 文件');
+
+INSERT INTO `gw_route`
+  (`name`, `description`, `enabled`, `priority`, `match_expression`, `rewrites`, `upstream`, `response`, `middlewares`, `metadata`)
+SELECT
+  '盘搜 SEO 内容页',
+  '按 Host 将 {pathPrefix}/{12位key} 转发到 Manager 渲染 SEO 页面',
+  1, 1090,
+  'req_method_in("GET", "HEAD") && req_host_in("asou.fun", "www.asou.fun", "poposo.cc", "www.poposo.cc", "psou.us", "www.psou.us") && req_path_regex("^/[a-z0-9-]{1,32}/[0-9A-Za-z]{12}$")',
+  JSON_ARRAY(JSON_OBJECT(
+    'name', 'SEO 内容页转 Manager',
+    'priority', 100,
+    'match', JSON_OBJECT(
+      'expression', 'req_method_in("GET", "HEAD")',
+      'terminal', TRUE
+    ),
+    'actions', JSON_ARRAY(JSON_OBJECT(
+      'type', 'PATH_REGEX_REPLACE',
+      'params', JSON_OBJECT(
+        'pattern', '^/([a-z0-9-]{1,32})/([0-9A-Za-z]{12})$',
+        'replacement', '/manager/seo/page?prefix=$1&uuid=$2'
+      )
+    ))
+  )),
+  '{"protocol":"HTTP","timeoutMs":10000,"backends":[{"target":"127.0.0.1:7202"}]}',
+  '{"format":false,"headers":{}}',
+  NULL,
+  NULL
+WHERE NOT EXISTS (SELECT 1 FROM `gw_route` WHERE `name` = '盘搜 SEO 内容页');
 
 INSERT INTO `gw_route`
   (`name`, `description`, `enabled`, `priority`, `match_expression`, `rewrites`, `upstream`, `response`, `middlewares`, `metadata`)

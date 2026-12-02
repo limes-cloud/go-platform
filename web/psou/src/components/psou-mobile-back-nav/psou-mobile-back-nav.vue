@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<{
   scrollTop?: number
   fadeDistance?: number
   search?: boolean
+  showBack?: boolean
 }>(), {
   title: '',
   variant: 'overlay',
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<{
   scrollTop: 0,
   fadeDistance: 80,
   search: false,
+  showBack: true,
 })
 
 const emit = defineEmits<{
@@ -67,7 +69,7 @@ function handleBack() {
     :class="`psou-mobile-back-nav--${variant}`"
   >
     <u-navbar
-      :is-back="true"
+      :is-back="showBack"
       :is-fixed="isFixed"
       :border-bottom="false"
       :title="title"

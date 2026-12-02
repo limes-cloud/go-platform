@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package amei.api.platform;
+
+import "api/platform/proto/platform.proto";
+import "google/api/annotations.proto";
+
+option go_package = "github.com/limes-cloud/amei/api/platform;platform";
+
+service Platform {
+  // ListPlatform 返回代码中已实现的渠道能力。
+  rpc ListPlatform(ListPlatformRequest) returns (ListPlatformResponse) {
+    option (google.api.http) = {get: "/amei/api/v1/platforms"};
+  }
+}

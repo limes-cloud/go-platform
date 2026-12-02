@@ -161,6 +161,16 @@ const httpInterceptor: RequestInterceptor = {
     const meta = config?.meta || {}
     stopLoading(meta)
 
+    if (!response.statusCode) {
+      const errMsg = String(response.errMsg || '').trim()
+      const message = /timeout/i.test(errMsg)
+        ? '请求超时，请稍后重试'
+        : errMsg || '网络请求失败'
+      if (meta.toast !== false)
+        notifyError(message)
+      throw new Error(message)
+    }
+
     const body = parseBody(response.data) as ApiEnvelope
     const unauthorized = isUnauthorized(response.statusCode, body)
 

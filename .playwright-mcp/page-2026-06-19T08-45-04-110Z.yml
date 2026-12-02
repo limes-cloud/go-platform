@@ -1,0 +1,487 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - link "Skip to content" [ref=e4] [cursor=pointer]:
+      - /url: "#start-of-content"
+    - banner [ref=e6]:
+      - heading "Navigation Menu" [level=2] [ref=e7]
+      - generic [ref=e8]:
+        - link "Homepage" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - img [ref=e11]
+        - generic [ref=e13]:
+          - navigation "Global" [ref=e16]:
+            - list [ref=e17]:
+              - listitem [ref=e18]:
+                - button "Platform" [ref=e20] [cursor=pointer]:
+                  - text: Platform
+                  - img [ref=e21]
+              - listitem [ref=e23]:
+                - button "Solutions" [ref=e25] [cursor=pointer]:
+                  - text: Solutions
+                  - img [ref=e26]
+              - listitem [ref=e28]:
+                - button "Resources" [ref=e30] [cursor=pointer]:
+                  - text: Resources
+                  - img [ref=e31]
+              - listitem [ref=e33]:
+                - button "Open Source" [ref=e35] [cursor=pointer]:
+                  - text: Open Source
+                  - img [ref=e36]
+              - listitem [ref=e38]:
+                - button "Enterprise" [ref=e40] [cursor=pointer]:
+                  - text: Enterprise
+                  - img [ref=e41]
+              - listitem [ref=e43]:
+                - link "Pricing" [ref=e44] [cursor=pointer]:
+                  - /url: https://github.com/pricing
+                  - generic [ref=e45]: Pricing
+          - generic [ref=e46]:
+            - button "Search or jump to…" [ref=e49] [cursor=pointer]:
+              - img [ref=e51]
+            - link "Sign in" [ref=e54] [cursor=pointer]:
+              - /url: /login?return_to=https%3A%2F%2Fgithub.com%2F6tail%2Ftyme4go
+            - link "Sign up" [ref=e55] [cursor=pointer]:
+              - /url: /signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E&source=header-repo&source_repo=6tail%2Ftyme4go
+            - button "Appearance settings" [ref=e58] [cursor=pointer]:
+              - img
+  - main [ref=e62]:
+    - generic [ref=e63]:
+      - generic [ref=e64]:
+        - generic [ref=e66]:
+          - img [ref=e67]
+          - link "6tail" [ref=e70] [cursor=pointer]:
+            - /url: /6tail
+          - generic [ref=e71]: /
+          - strong [ref=e72]:
+            - link "tyme4go" [ref=e73] [cursor=pointer]:
+              - /url: /6tail/tyme4go
+          - generic [ref=e74]: Public
+        - generic [ref=e75]:
+          - list:
+            - listitem [ref=e76]:
+              - link "You must be signed in to change notification settings" [ref=e77] [cursor=pointer]:
+                - /url: /login?return_to=%2F6tail%2Ftyme4go
+                - img [ref=e78]
+                - text: Notifications
+            - listitem [ref=e80]:
+              - link "Fork 15" [ref=e81] [cursor=pointer]:
+                - /url: /login?return_to=%2F6tail%2Ftyme4go
+                - img [ref=e82]
+                - text: Fork
+                - generic "15" [ref=e84]
+            - listitem [ref=e85]:
+              - link "You must be signed in to star a repository" [ref=e87] [cursor=pointer]:
+                - /url: /login?return_to=%2F6tail%2Ftyme4go
+                - img [ref=e88]
+                - text: Star
+                - generic "60 users starred this repository" [ref=e90]: "60"
+      - navigation "Repository" [ref=e91]:
+        - list [ref=e92]:
+          - listitem [ref=e93]:
+            - link "Code" [ref=e94] [cursor=pointer]:
+              - /url: /6tail/tyme4go
+              - img [ref=e95]
+              - generic [ref=e97]: Code
+          - listitem [ref=e98]:
+            - link "Issues" [ref=e99] [cursor=pointer]:
+              - /url: /6tail/tyme4go/issues
+              - img [ref=e100]
+              - generic [ref=e103]: Issues
+          - listitem [ref=e104]:
+            - link "Pull requests" [ref=e105] [cursor=pointer]:
+              - /url: /6tail/tyme4go/pulls
+              - img [ref=e106]
+              - generic [ref=e108]: Pull requests
+          - listitem [ref=e109]:
+            - link "Actions" [ref=e110] [cursor=pointer]:
+              - /url: /6tail/tyme4go/actions
+              - img [ref=e111]
+              - generic [ref=e113]: Actions
+          - listitem [ref=e114]:
+            - link "Projects" [ref=e115] [cursor=pointer]:
+              - /url: /6tail/tyme4go/projects
+              - img [ref=e116]
+              - generic [ref=e118]: Projects
+          - listitem [ref=e119]:
+            - link "Security and quality" [ref=e120] [cursor=pointer]:
+              - /url: /6tail/tyme4go/security
+              - img [ref=e121]
+              - generic [ref=e123]: Security and quality
+          - listitem [ref=e124]:
+            - link "Insights" [ref=e125] [cursor=pointer]:
+              - /url: /6tail/tyme4go/pulse
+              - img [ref=e126]
+              - generic [ref=e128]: Insights
+    - generic [ref=e141]:
+      - heading "6tail/tyme4go" [level=1] [ref=e143]
+      - generic [ref=e144]:
+        - generic [ref=e147]:
+          - generic [ref=e148]:
+            - generic [ref=e149]:
+              - button "master branch" [ref=e151] [cursor=pointer]:
+                - generic [ref=e152]:
+                  - generic [ref=e154]:
+                    - img [ref=e156]
+                    - generic [ref=e159]: master
+                  - generic:
+                    - img
+              - generic [ref=e160]:
+                - link "1 Branch" [ref=e161] [cursor=pointer]:
+                  - /url: /6tail/tyme4go/branches
+                  - generic [ref=e162]:
+                    - generic:
+                      - img
+                    - generic [ref=e164]:
+                      - strong [ref=e165]: "1"
+                      - text: Branch
+                - link "26 Tags" [ref=e166] [cursor=pointer]:
+                  - /url: /6tail/tyme4go/tags
+                  - generic [ref=e167]:
+                    - generic:
+                      - img
+                    - generic [ref=e169]:
+                      - strong [ref=e170]: "26"
+                      - text: Tags
+            - generic [ref=e171]:
+              - generic [ref=e175]:
+                - img [ref=e177]
+                - combobox "Go to file" [ref=e179]
+              - button "Code" [ref=e180] [cursor=pointer]:
+                - generic [ref=e181]:
+                  - generic:
+                    - img
+                  - generic [ref=e182]: Code
+                  - generic:
+                    - img
+          - generic [ref=e183]:
+            - generic [ref=e184]:
+              - heading "Folders and files" [level=2] [ref=e185]
+              - table "Folders and files" [ref=e186]:
+                - rowgroup:
+                  - row "Name Last commit message Last commit date":
+                    - columnheader "Name"
+                    - columnheader "Last commit message":
+                      - generic "Last commit message"
+                    - columnheader "Last commit date":
+                      - generic "Last commit date"
+                - rowgroup [ref=e187]:
+                  - row "Latest commit 6tail commits by 6tail v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。 Commit 8289641 · Jun 11, 2026last week History 28 Commits" [ref=e188]:
+                    - cell "Latest commit 6tail commits by 6tail v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。 Commit 8289641 · Jun 11, 2026last week History 28 Commits" [ref=e189]:
+                      - generic [ref=e190]:
+                        - heading "Latest commit" [level=2] [ref=e191]
+                        - generic [ref=e192]:
+                          - generic [ref=e194]:
+                            - link "6tail" [ref=e195] [cursor=pointer]:
+                              - /url: /6tail
+                              - img "6tail" [ref=e196]
+                            - link "commits by 6tail" [ref=e197] [cursor=pointer]:
+                              - /url: /6tail/tyme4go/commits?author=6tail
+                              - text: 6tail
+                          - link "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e201] [cursor=pointer]:
+                            - /url: /6tail/tyme4go/commit/82896412d626fe78adbcd6779ae1f1bc70fdc5b0
+                        - generic [ref=e202]:
+                          - generic [ref=e204]:
+                            - link "Commit 8289641" [ref=e205] [cursor=pointer]:
+                              - /url: /6tail/tyme4go/commit/82896412d626fe78adbcd6779ae1f1bc70fdc5b0
+                              - text: "8289641"
+                            - text: ·
+                            - generic "Jun 11, 2026, 20:52 GMT+8" [ref=e206]: Jun 11, 2026last week
+                          - generic [ref=e207]:
+                            - heading "History" [level=2] [ref=e208]
+                            - link "28 Commits" [ref=e209] [cursor=pointer]:
+                              - /url: /6tail/tyme4go/commits/master/
+                              - generic [ref=e210]:
+                                - generic:
+                                  - img
+                                - generic [ref=e211]: 28 Commits
+                  - row "test, (Directory) v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。 Jun 11, 2026last week" [ref=e212]:
+                    - cell "test, (Directory)" [ref=e213]:
+                      - generic [ref=e214]:
+                        - img [ref=e215]
+                        - link "test, (Directory)" [ref=e220] [cursor=pointer]:
+                          - /url: /6tail/tyme4go/tree/master/test
+                          - text: test
+                    - cell "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e221]:
+                      - link "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e224] [cursor=pointer]:
+                        - /url: /6tail/tyme4go/commit/82896412d626fe78adbcd6779ae1f1bc70fdc5b0
+                    - cell "Jun 11, 2026last week" [ref=e225]:
+                      - generic [ref=e226]: Jun 11, 2026last week
+                  - row "tyme, (Directory) v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。 Jun 11, 2026last week" [ref=e227]:
+                    - cell "tyme, (Directory)" [ref=e228]:
+                      - generic [ref=e229]:
+                        - img [ref=e230]
+                        - link "tyme, (Directory)" [ref=e235] [cursor=pointer]:
+                          - /url: /6tail/tyme4go/tree/master/tyme
+                          - text: tyme
+                    - cell "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e236]:
+                      - link "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e239] [cursor=pointer]:
+                        - /url: /6tail/tyme4go/commit/82896412d626fe78adbcd6779ae1f1bc70fdc5b0
+                    - cell "Jun 11, 2026last week" [ref=e240]:
+                      - generic [ref=e241]: Jun 11, 2026last week
+                  - row ".gitignore, (File) v1.0.0 初始版本。 Sep 26, 20242 years ago" [ref=e242]:
+                    - cell ".gitignore, (File)" [ref=e243]:
+                      - generic [ref=e244]:
+                        - img [ref=e245]
+                        - link ".gitignore, (File)" [ref=e250] [cursor=pointer]:
+                          - /url: /6tail/tyme4go/blob/master/.gitignore
+                          - text: .gitignore
+                    - cell "v1.0.0 初始版本。" [ref=e251]:
+                      - link "v1.0.0 初始版本。" [ref=e254] [cursor=pointer]:
+                        - /url: /6tail/tyme4go/commit/19f56488f953a5868938744a390addecbcb6b0aa
+                    - cell "Sep 26, 20242 years ago" [ref=e255]:
+                      - generic [ref=e256]: Sep 26, 20242 years ago
+                  - row "CHANGELOG.md, (File) v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。 Jun 11, 2026last week" [ref=e257]:
+                    - cell "CHANGELOG.md, (File)" [ref=e258]:
+                      - generic [ref=e259]:
+                        - img [ref=e260]
+                        - link "CHANGELOG.md, (File)" [ref=e265] [cursor=pointer]:
+                          - /url: /6tail/tyme4go/blob/master/CHANGELOG.md
+                          - text: CHANGELOG.md
+                    - cell "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e266]:
+                      - link "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e269] [cursor=pointer]:
+                        - /url: /6tail/tyme4go/commit/82896412d626fe78adbcd6779ae1f1bc70fdc5b0
+                    - cell "Jun 11, 2026last week" [ref=e270]:
+                      - generic [ref=e271]: Jun 11, 2026last week
+                  - row "LICENSE, (File) Initial commit Sep 26, 20242 years ago" [ref=e272]:
+                    - cell "LICENSE, (File)" [ref=e273]:
+                      - generic [ref=e274]:
+                        - img [ref=e275]
+                        - link "LICENSE, (File)" [ref=e280] [cursor=pointer]:
+                          - /url: /6tail/tyme4go/blob/master/LICENSE
+                          - text: LICENSE
+                    - cell "Initial commit" [ref=e281]:
+                      - link "Initial commit" [ref=e284] [cursor=pointer]:
+                        - /url: /6tail/tyme4go/commit/b197559e02d7a70c46810f78fb3d704305f100b9
+                    - cell "Sep 26, 20242 years ago" [ref=e285]:
+                      - generic [ref=e286]: Sep 26, 20242 years ago
+                  - row "README.md, (File) v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。 Jun 11, 2026last week" [ref=e287]:
+                    - cell "README.md, (File)" [ref=e288]:
+                      - generic [ref=e289]:
+                        - img [ref=e290]
+                        - link "README.md, (File)" [ref=e295] [cursor=pointer]:
+                          - /url: /6tail/tyme4go/blob/master/README.md
+                          - text: README.md
+                    - cell "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e296]:
+                      - link "v1.5.0 移除节日类型FestivalType；新增回历；优化代码和算法。" [ref=e299] [cursor=pointer]:
+                        - /url: /6tail/tyme4go/commit/82896412d626fe78adbcd6779ae1f1bc70fdc5b0
+                    - cell "Jun 11, 2026last week" [ref=e300]:
+                      - generic [ref=e301]: Jun 11, 2026last week
+                  - row "go.mod, (File) v1.0.0 初始版本。 Sep 26, 20242 years ago" [ref=e302]:
+                    - cell "go.mod, (File)" [ref=e303]:
+                      - generic [ref=e304]:
+                        - img [ref=e305]
+                        - link "go.mod, (File)" [ref=e310] [cursor=pointer]:
+                          - /url: /6tail/tyme4go/blob/master/go.mod
+                          - text: go.mod
+                    - cell "v1.0.0 初始版本。" [ref=e311]:
+                      - link "v1.0.0 初始版本。" [ref=e314] [cursor=pointer]:
+                        - /url: /6tail/tyme4go/commit/19f56488f953a5868938744a390addecbcb6b0aa
+                    - cell "Sep 26, 20242 years ago" [ref=e315]:
+                      - generic [ref=e316]: Sep 26, 20242 years ago
+            - generic [ref=e318]:
+              - generic [ref=e319]:
+                - heading "Repository files navigation" [level=2] [ref=e320]
+                - navigation "Repository files" [ref=e321]:
+                  - list [ref=e322]:
+                    - listitem [ref=e323]:
+                      - link "README" [ref=e324] [cursor=pointer]:
+                        - /url: "#"
+                        - img [ref=e326]
+                        - generic [ref=e328]: README
+                    - listitem [ref=e329]:
+                      - link "MIT license" [ref=e330] [cursor=pointer]:
+                        - /url: "#"
+                        - img [ref=e332]
+                        - generic [ref=e334]: MIT license
+                - button "Outline" [ref=e335] [cursor=pointer]:
+                  - img [ref=e336]
+              - article [ref=e339]:
+                - generic [ref=e340]:
+                  - heading "Tyme License" [level=1] [ref=e341]:
+                    - text: Tyme
+                    - link "License" [ref=e342] [cursor=pointer]:
+                      - /url: https://github.com/6tail/tyme4go/blob/master/LICENSE
+                      - img "License" [ref=e343]
+                  - 'link "Permalink: Tyme" [ref=e344] [cursor=pointer]':
+                    - /url: "#tyme-"
+                    - img [ref=e345]
+                - paragraph [ref=e347]:
+                  - text: Tyme是一个非常强大的日历工具库，可以看作
+                  - link "Lunar" [ref=e348] [cursor=pointer]:
+                    - /url: https://6tail.cn/calendar/api.html
+                  - text: 的升级版，拥有更优的设计和扩展性，支持公历、农历、藏历、回历、星座、干支、生肖、节气、月相、法定假日等。
+                - blockquote [ref=e349]:
+                  - paragraph [ref=e350]: 基于go1.19版本开发
+                - generic [ref=e351]:
+                  - heading "示例" [level=2] [ref=e352]
+                  - 'link "Permalink: 示例" [ref=e353] [cursor=pointer]':
+                    - /url: "#示例"
+                    - img [ref=e354]
+                - generic [ref=e356]:
+                  - code [ref=e358]: "package main import ( \"fmt\" \"github.com/6tail/tyme4go/tyme\" ) func main() { // 公历日 solarDay, err := tyme.SolarDay{}.FromYmd(1986, 5, 29) // 参数有误无法创建公历日对象时，err错误信息不为空 if err == nil { // 1986年5月29日 fmt.Println(solarDay) // 农历丙寅年四月廿一 fmt.Println(solarDay.GetLunarDay()) // 第十七饶迥火虎年四月廿一 fmt.Println(solarDay.GetRabByungDay()) // 1406年赖买丹月20日 fmt.Println(solarDay.GetHijriDay()) } }"
+                  - button "Copy code to clipboard" [ref=e360] [cursor=pointer]:
+                    - img [ref=e361]
+                - generic [ref=e364]:
+                  - heading "文档" [level=2] [ref=e365]
+                  - 'link "Permalink: 文档" [ref=e366] [cursor=pointer]':
+                    - /url: "#文档"
+                    - img [ref=e367]
+                - paragraph [ref=e369]:
+                  - text: 请移步至
+                  - link "https://6tail.cn/tyme.html" [ref=e370] [cursor=pointer]:
+                    - /url: https://6tail.cn/tyme.html
+                - generic [ref=e371]:
+                  - heading "Star History" [level=2] [ref=e372]
+                  - 'link "Permalink: Star History" [ref=e373] [cursor=pointer]':
+                    - /url: "#star-history"
+                    - img [ref=e374]
+                - paragraph [ref=e376]:
+                  - link "Star History Chart" [ref=e377] [cursor=pointer]:
+                    - /url: https://star-history.com/#6tail/tyme4go&Date
+                    - img "Star History Chart" [ref=e378]
+                - generic [ref=e379]:
+                  - heading "致谢" [level=2] [ref=e380]
+                  - 'link "Permalink: 致谢" [ref=e381] [cursor=pointer]':
+                    - /url: "#致谢"
+                    - img [ref=e382]
+                - list [ref=e384]:
+                  - listitem [ref=e385]:
+                    - text: 感谢许剑伟老师分享的寿星天文历，本项目节气算法引自
+                    - link "https://github.com/sxwnl/sxwnl" [ref=e386] [cursor=pointer]:
+                      - /url: https://github.com/sxwnl/sxwnl
+                  - listitem [ref=e387]:
+                    - text: 感谢
+                    - link "stonelf" [ref=e388] [cursor=pointer]:
+                      - /url: https://github.com/stonelf
+                    - text: ，本项目藏历数据引自
+                    - link "https://github.com/stonelf/zangli" [ref=e389] [cursor=pointer]:
+                      - /url: https://github.com/stonelf/zangli
+        - generic [ref=e393]:
+          - generic [ref=e396]:
+            - heading "About" [level=2] [ref=e397]
+            - paragraph [ref=e398]: Tyme是一个非常强大的日历工具库，可以看作 Lunar 的升级版，拥有更优的设计和扩展性，支持公历、农历、藏历、回历、星座、干支、生肖、节气、月相、法定假日等。
+            - generic [ref=e399]:
+              - img [ref=e400]
+              - link "6tail.cn/tyme.html" [ref=e403] [cursor=pointer]:
+                - /url: https://6tail.cn/tyme.html
+            - heading "Topics" [level=3] [ref=e404]
+            - generic [ref=e406]:
+              - link "solar" [ref=e407] [cursor=pointer]:
+                - /url: /topics/solar
+              - link "lunar" [ref=e408] [cursor=pointer]:
+                - /url: /topics/lunar
+            - heading "Resources" [level=3] [ref=e409]
+            - link "Readme" [ref=e411] [cursor=pointer]:
+              - /url: "#readme-ov-file"
+              - img [ref=e412]
+              - text: Readme
+            - heading "License" [level=3] [ref=e414]
+            - link "MIT license" [ref=e416] [cursor=pointer]:
+              - /url: "#MIT-1-ov-file"
+              - img [ref=e417]
+              - text: MIT license
+            - link "Activity" [ref=e420] [cursor=pointer]:
+              - /url: /6tail/tyme4go/activity
+              - img [ref=e421]
+              - text: Activity
+            - heading "Stars" [level=3] [ref=e423]
+            - link "60 stars" [ref=e425] [cursor=pointer]:
+              - /url: /6tail/tyme4go/stargazers
+              - img [ref=e426]
+              - strong [ref=e428]: "60"
+              - text: stars
+            - heading "Watchers" [level=3] [ref=e429]
+            - link "2 watching" [ref=e431] [cursor=pointer]:
+              - /url: /6tail/tyme4go/watchers
+              - img [ref=e432]
+              - strong [ref=e434]: "2"
+              - text: watching
+            - heading "Forks" [level=3] [ref=e435]
+            - link "15 forks" [ref=e437] [cursor=pointer]:
+              - /url: /6tail/tyme4go/forks
+              - img [ref=e438]
+              - strong [ref=e440]: "15"
+              - text: forks
+            - link "Report repository" [ref=e442] [cursor=pointer]:
+              - /url: /contact/report-content?content_url=https%3A%2F%2Fgithub.com%2F6tail%2Ftyme4go&report=6tail+%28user%29
+          - generic [ref=e444]:
+            - heading "Releases 26" [level=2] [ref=e445]:
+              - link "Releases 26" [ref=e446] [cursor=pointer]:
+                - /url: /6tail/tyme4go/releases
+                - text: Releases
+                - generic "26" [ref=e447]
+            - link "v1.5.0 Latest Jun 11, 2026last week" [ref=e448] [cursor=pointer]:
+              - /url: /6tail/tyme4go/releases/tag/v1.5.0
+              - img [ref=e449]
+              - generic [ref=e451]:
+                - generic [ref=e452]:
+                  - generic [ref=e453]: v1.5.0
+                  - 'generic "Label: Latest" [ref=e454]': Latest
+                - generic [ref=e455]: Jun 11, 2026last week
+            - link "+ 25 releases" [ref=e457] [cursor=pointer]:
+              - /url: /6tail/tyme4go/releases
+          - generic [ref=e459]:
+            - heading "Packages" [level=2] [ref=e460]:
+              - link "Packages" [ref=e461] [cursor=pointer]:
+                - /url: /users/6tail/packages?repo_name=tyme4go
+            - generic [ref=e462]: No packages published
+          - generic [ref=e464]:
+            - heading "Contributors 1" [level=2] [ref=e465]:
+              - link "Contributors 1" [ref=e466] [cursor=pointer]:
+                - /url: /6tail/tyme4go/graphs/contributors
+                - text: Contributors
+                - generic "1" [ref=e467]
+            - list [ref=e468]:
+              - listitem [ref=e469]:
+                - link "@6tail" [ref=e470] [cursor=pointer]:
+                  - /url: https://github.com/6tail
+                  - img "@6tail" [ref=e471]
+                - link "6tail 6tail" [ref=e473] [cursor=pointer]:
+                  - /url: https://github.com/6tail
+                  - strong [ref=e474]: 6tail
+                  - text: 6tail
+          - generic [ref=e476]:
+            - heading "Languages" [level=2] [ref=e477]
+            - list [ref=e481]:
+              - listitem [ref=e482]:
+                - link "Go 100.0%" [ref=e483] [cursor=pointer]:
+                  - /url: /6tail/tyme4go/search?l=go
+                  - img [ref=e484]
+                  - generic [ref=e486]: Go
+                  - generic [ref=e487]: 100.0%
+  - contentinfo [ref=e489]:
+    - heading "Footer" [level=2] [ref=e490]
+    - generic [ref=e491]:
+      - generic [ref=e492]:
+        - link "GitHub Homepage" [ref=e493] [cursor=pointer]:
+          - /url: https://github.com
+          - img [ref=e494]
+        - generic [ref=e496]: © 2026 GitHub, Inc.
+      - navigation "Footer" [ref=e497]:
+        - heading "Footer navigation" [level=3] [ref=e498]
+        - list "Footer navigation" [ref=e499]:
+          - listitem [ref=e500]:
+            - link "Terms" [ref=e501] [cursor=pointer]:
+              - /url: https://docs.github.com/site-policy/github-terms/github-terms-of-service
+          - listitem [ref=e502]:
+            - link "Privacy" [ref=e503] [cursor=pointer]:
+              - /url: https://docs.github.com/site-policy/privacy-policies/github-privacy-statement
+          - listitem [ref=e504]:
+            - link "Security" [ref=e505] [cursor=pointer]:
+              - /url: https://github.com/security
+          - listitem [ref=e506]:
+            - link "Status" [ref=e507] [cursor=pointer]:
+              - /url: https://www.githubstatus.com/
+          - listitem [ref=e508]:
+            - link "Community" [ref=e509] [cursor=pointer]:
+              - /url: https://github.community/
+          - listitem [ref=e510]:
+            - link "Docs" [ref=e511] [cursor=pointer]:
+              - /url: https://docs.github.com/
+          - listitem [ref=e512]:
+            - link "Contact" [ref=e513] [cursor=pointer]:
+              - /url: https://support.github.com?tags=dotcom-footer
+          - listitem [ref=e514]:
+            - button "Manage cookies" [ref=e516] [cursor=pointer]
+          - listitem [ref=e517]:
+            - button "Do not share my personal information" [ref=e519] [cursor=pointer]

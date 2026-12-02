@@ -1,6 +1,6 @@
 # go-platform 基础设施部署（Docker Compose + kratosx WebServer）
 
-本目录部署六台 Go 服务（`manager`、`configure`、`resource`、`gateway`、`cron`、`ai-agent`）以及两个静态站点：管理端 `7401`、PSou H5 `7402`。两者使用同一个最小镜像，核心静态能力直接复用 `kratosx webServerDir`；Host 分流、API 转发和证书由 Nginx 负责。
+本目录部署七台 Go 服务（`manager`、`configure`、`resource`、`gateway`、`cron`、`ai-agent`、`shortlink`）以及两个静态站点：管理端 `7401`、PSou H5 `7402`。两者使用同一个最小镜像，核心静态能力直接复用 `kratosx webServerDir`；Host 分流、API 转发和证书由 Nginx 负责。
 **不部署 PSou 在线服务**，也不修改现有 `psou.service`、PSou 数据库或 `/www/software/psou`。
 
 ## 端口规划
@@ -30,6 +30,7 @@
 | cron | 7204 | 8204 | 定时任务调度中心 |
 | notify | 7205 | 8205 | 预留 |
 | ai-agent | 7206 | 8206 | AI 中台 |
+| shortlink | 7208 | 8208 | 短链跳转与 HTML 托管 |
 
 ### PSou（7300-7309）
 
@@ -52,7 +53,7 @@ PSou 使用独立端口段，不与平台通用应用 `7200-7299` 混用。本�
 
 ### gRPC（8200-8299）
 
-平台通用服务使用 `8200-8299`：configure 为 `8201`、manager 为 `8202`、resource 为 `8203`、cron 为 `8204`、notify 为 `8205`、ai-agent 为 `8206`。PSou 的 gRPC 单独使用 `7302`。所有 gRPC 只监听内网或回环地址。
+平台通用服务使用 `8200-8299`：configure 为 `8201`、manager 为 `8202`、resource 为 `8203`、cron 为 `8204`、notify 为 `8205`、ai-agent 为 `8206`、shortlink 为 `8208`。PSou 的 gRPC 单独使用 `7302`。所有 gRPC 只监听内网或回环地址。
 
 ### 开发端口
 
@@ -71,12 +72,13 @@ CentOS 7 建议使用 Docker 24.0.9。不要把宿主机 MySQL/Redis 容器化�
 
 ## 1. 镜像来源与部署包
 
-六个服务镜像由各仓库的 GitHub Actions 构建并推送到阿里云：
+七个服务镜像由各仓库的 GitHub Actions 构建并推送到阿里云：
 
 ```text
 registry.cn-qingdao.aliyuncs.com/limes-cloud/{manager,configure,resource,gateway}:<version>
 registry.cn-qingdao.aliyuncs.com/limes-cloud/cron:v1.0.25
 registry.cn-qingdao.aliyuncs.com/limes-cloud/ai-agent:v0.1.0
+registry.cn-qingdao.aliyuncs.com/limes-cloud/shortlink:v0.1.0
 ```
 
 `docker-compose.yaml` 使用版本镜像，不再在目标机本地构建。`ai-agent` 从 `v0.1.0` 开始按 `vX.Y.Z` tag 发布。升级时修改 `.env` 中对应的 `PLATFORM_*_IMAGE`，再执行 `./start.sh` 拉取并重启。
@@ -87,7 +89,7 @@ registry.cn-qingdao.aliyuncs.com/limes-cloud/ai-agent:v0.1.0
 ./build-image.sh manager go-platform-manager:local
 ```
 
-部署包只需要 compose、脚本、配置和 SQL。若需要生成包含六个 Linux 二进制的离线包，可在仓库执行：
+部署包只需要 compose、脚本、配置和 SQL。若需要生成包含七个 Linux 二进制的离线包，可在仓库执行：
 
 ```bash
 cd deploy/platform
@@ -109,7 +111,7 @@ dist/go-platform-deploy-YYYYmmddHHMMSS.tar.gz.sha256
 
 生成物说明：
 
-- `dist/`：六个业务服务二进制和通用 `web-server` 二进制，仅供本地构建/离线排查。
+- `dist/`：七个业务服务二进制和通用 `web-server` 二进制，仅供本地构建/离线排查。
 - `assets/`：manager/resource 静态资源、configure 初始化目录、gateway 迁移脚本。
 - `web/client/`：PSou H5 构建产物。
 - `web/admin/`：管理端 Vite 构建产物，由 `build-admin-web.sh` 生成。
@@ -194,7 +196,7 @@ openssl rand -hex 32
 把生成值填入 `PLATFORM_MANAGER_JWT_SECRET`，并补齐：
 
 - `PLATFORM_MYSQL_ADMIN_USER` / `PLATFORM_MYSQL_ADMIN_PASSWORD`
-- 六个 `PLATFORM_*_DB_PASSWORD`，以及 `PLATFORM_CRON_DB_*`、`PLATFORM_AI_AGENT_DB_*`
+- 七个 `PLATFORM_*_DB_PASSWORD`，以及 `PLATFORM_CRON_DB_*`、`PLATFORM_AI_AGENT_DB_*`、`PLATFORM_SHORTLINK_DB_*`
 - `PLATFORM_REDIS_PASSWORD`（现有 Redis 有密码时必填）
 - `PSOU_SIGN_SK`，必须与 `psou/.env` 中的同名值一致，供 cron 离线调用 psou 管理接口时自动签名
 - `PSOU_HTTP_URL`，调度链使用 `http://psou/...` 时的实际服务地址，只填协议和 host；默认 `http://127.0.0.1:7301`。例如 `http://psou/psou/admin/...` 会解析为 `http://127.0.0.1:7301/psou/admin/...`
@@ -204,7 +206,7 @@ openssl rand -hex 32
 
 生产默认值已经收紧：
 
-- 六个服务只监听 `127.0.0.1`。
+- 七个服务只监听 `127.0.0.1`。
 - manager pprof 关闭。
 - `PLATFORM_DB_AUTO_CREATE=false`。
 - gateway 管理 API 默认走 manager 的 token 校验接口；`resource`、`cron`、`ai-agent` 的业务代理路由也在网关校验 token。
@@ -222,7 +224,7 @@ cd /www/software/go-platform
 
 脚本会：
 
-1. 创建 `manager`、`configure`、`resource`、`gateway`、`cron`、`ai_agent` 六个库。
+1. 创建 `manager`、`configure`、`resource`、`gateway`、`cron`、`ai_agent`、`shortlink` 七个库。
 2. 为每个库创建独立的最小权限用户（`127.0.0.1` 与 `localhost` 两个 host）。
 3. 仅在库为空时导入建表 SQL。
 4. 空 manager 库额外写入 manager 登录入口应用和基础应用登记。
@@ -239,6 +241,7 @@ cd /www/software/go-platform
 | `gateway` | `sql/20261109_gateway_expression_routes.sql` | `gw_route` 单表路由 + 路由内条件重写 + 基础业务路由，含 `resource`/`cron`/`ai-agent` 鉴权 |
 | `cron` | `sql/cron_schema.sql` | 调度、任务、节点、执行意图和日志表，不含测试节点 |
 | `ai_agent` | `sql/ai_agent_schema.sql` | 密钥、模型、Prompt 和调用日志表 |
+| `shortlink` | `sql/shortlink_schema.sql` | 短链跳转与 HTML 托管表，公共解析使用 Redis |
 
 **不会执行** `20261025_psou_client_route.sql`，本阶段不通网关接入 PSou。
 
@@ -259,7 +262,7 @@ cd /www/software/go-platform
 
 ```text
 psou-web (7402)  admin-web (7401)
-manager -> configure/resource/cron/ai-agent -> gateway
+manager -> configure/resource/cron/ai-agent/shortlink -> gateway
 ```
 
 ### 运行时 API 地址
@@ -312,7 +315,7 @@ location / {
 - 应用未绑定域名、SEO 未开启或首页 HTML 为空时 Manager 返回 `404`；需要在 Gateway 路由侧配置回退策略时，再加低优先级静态站点路由。
 - `web-server` 不请求 Manager、不缓存 HTML，只负责静态资源和 SPA。
 
-首次启动会从阿里云拉取六个固定版本镜像。私有仓库需先执行 `docker login registry.cn-qingdao.aliyuncs.com`；如果目标机无法访问该仓库，可在其他机器拉取后通过 `docker save` / `docker load` 导入。
+首次启动会从阿里云拉取七个固定版本镜像。私有仓库需先执行 `docker login registry.cn-qingdao.aliyuncs.com`；如果目标机无法访问该仓库，可在其他机器拉取后通过 `docker save` / `docker load` 导入。
 
 ## 6. 验证
 
@@ -325,7 +328,7 @@ cd /www/software/go-platform
 
 ```bash
 docker compose ps
-ss -lntp | grep -E ':(7200|7201|8201|7202|8202|7203|8203|7204|8204|7206|8206|7401|7402)\b'
+ss -lntp | grep -E ':(7200|7201|8201|7202|8202|7203|8203|7204|8204|7206|8206|7208|8208|7401|7402)\b'
 curl -fsS http://127.0.0.1:7200/gateway/api/health
 curl -fsS http://127.0.0.1:7202/manager/api/system/setting
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:7201/
@@ -402,7 +405,7 @@ cd /www/software/go-platform
 
 ```bash
 docker compose images
-docker image rm <manager-image> <configure-image> <resource-image> <gateway-image> <cron-image> <ai-agent-image>
+docker image rm <manager-image> <configure-image> <resource-image> <gateway-image> <cron-image> <ai-agent-image> <shortlink-image>
 ```
 
 不要停止或删除：
@@ -426,8 +429,8 @@ docker logs --tail 100 platform-admin-web
 常见问题：
 
 - `manager` 起不来：先确认 `manager` 库已导入表结构，MySQL 用户可连接。
-- `gateway` 502：确认 7201/7202/7203/7204/7206 都在监听，路由种子已导入。
-- `cron`/`ai-agent` 起不来：确认数据库用户可连接、表结构已导入，并检查 `docker compose logs platform-cron` 或 `platform-ai-agent`。
+- `gateway` 502：确认 7201/7202/7203/7204/7206/7208 都在监听，路由种子已导入。
+- `cron`/`ai-agent`/`shortlink` 起不来：确认数据库用户可连接、表结构已导入，并检查对应容器日志。
 - `admin-web` 打不开：确认 `platform-admin-web` 为 healthy、7401 在监听、`web/admin/index.html` 存在。
 - H5 打不开：确认 `platform-web` 为 healthy、7402 在监听、`web/client/index.html` 存在。
 - 静态页打开但 API 404：先检查 Nginx 的 API location 是否优先命中并转发到网关，再检查页面中的 `window.__PSOU_WEB_CONFIG__` / `window.__ADMIN_WEB_CONFIG__`。

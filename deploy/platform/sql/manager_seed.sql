@@ -34,7 +34,8 @@ VALUES
   (1, 'base', '', '', 'configure', '配置中心', '配置中心', 0, 0, 1, NULL, NULL, NULL, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
   (1, 'base', '', '', 'gateway', '通用网关', '通用网关', 0, 0, 1, NULL, NULL, NULL, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
   (1, 'base', '', '', 'cron', '定时任务', '定时任务', 0, 0, 1, NULL, NULL, NULL, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
-  (1, 'base', '', '', 'ai-agent', 'AI 中台', 'AI 中台', 0, 0, 1, NULL, NULL, NULL, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())
+  (1, 'base', '', '', 'ai-agent', 'AI 中台', 'AI 中台', 0, 0, 1, NULL, NULL, NULL, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+  (1, 'base', '', '', 'shortlink', '短链服务', '短链服务', 0, 0, 1, NULL, NULL, NULL, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())
 ON DUPLICATE KEY UPDATE
   `type` = VALUES(`type`),
   `name` = VALUES(`name`),

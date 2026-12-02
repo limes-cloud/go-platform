@@ -13,7 +13,7 @@ import PsouMobileTabbar from '@/components/psou-mobile-tabbar/psou-mobile-tabbar
 import PsouPageHeading from '@/components/psou-page-heading/psou-page-heading.vue'
 import { useMobileHeaderScroll } from '@/composables/useMobileHeaderScroll'
 import { useResponsive } from '@/composables/useResponsive'
-import { openCatalogChannelPage, openHomePage, openSearchPage } from '@/library/navigation'
+import { openCatalogChannelPage, openHomePage, openSearchPage, openSearchResultPage } from '@/library/navigation'
 import { trackEvent, trackPageView } from '@/library/tracker'
 import { useCatalogStore } from '@/stores/catalog'
 
@@ -79,8 +79,7 @@ function goHome() {
 }
 
 function submitSearch(value: string) {
-  catalog.setSearchKeyword(value)
-  openSearchPage()
+  openSearchResultPage(value)
 }
 </script>
 
@@ -90,7 +89,6 @@ function submitSearch(value: string) {
     v-if="isDesktop"
     sidebar="catalog"
     :catalog-nodes="categories"
-    :search-keyword="catalog.searchKeyword"
     @home="goHome"
     @select-catalog="selectCatalog"
     @search="submitSearch"

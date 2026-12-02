@@ -62,7 +62,16 @@
       "style": {
         "navigationBarTitleText": "分类频道"
       }
+    },
+    // #ifdef H5
+    {
+      "path": "pages/search/detail",
+      "type": "page",
+      "style": {
+        "navigationBarTitleText": "搜索"
+      }
     }
+    // #endif
   ],
   "subPackages": []
 }

@@ -102,6 +102,9 @@ CREATE TABLE `app_oauther` (
   `app` varchar(64) NOT NULL DEFAULT '',
   `oauther_id` bigint unsigned NOT NULL COMMENT '渠道id',
   `type` char(32) NOT NULL COMMENT '渠道类型',
+  `auto_register` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否自动注册',
+  `is_primary` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否主登录渠道',
+  `force_bind` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否强制绑定同名账号',
   `created_at` bigint unsigned NOT NULL COMMENT '创建时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `app_type` (`type`),
@@ -110,6 +113,46 @@ CREATE TABLE `app_oauther` (
   CONSTRAINT `app_oauther_ibfk_1` FOREIGN KEY (`oauther_id`) REFERENCES `oauther` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='应用渠道表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+CREATE TABLE `seo_page` (
+  `id`         int unsigned NOT NULL AUTO_INCREMENT,
+  `app`        varchar(64) NOT NULL COMMENT '应用标识',
+  `uuid`       char(12) NOT NULL COMMENT '首页为 /，内容页为 12 位 key',
+  `kind`       varchar(16) NOT NULL COMMENT 'home / content',
+  `title`      varchar(255) NOT NULL DEFAULT '',
+  `priority`   smallint unsigned NOT NULL DEFAULT 50,
+  `status`     tinyint unsigned NOT NULL DEFAULT 1 COMMENT '0 禁用 1 启用',
+  `source`     varchar(32) NOT NULL DEFAULT 'manual',
+  `html`       mediumtext NOT NULL,
+  `html_hash`  char(32) NOT NULL DEFAULT '',
+  `created_at` bigint NOT NULL DEFAULT 0,
+  `updated_at` bigint NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_app_uuid` (`app`, `uuid`),
+  KEY `idx_app_kind_status_priority` (`app`, `kind`, `status`, `priority`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='SEO 托管页面';
+
+CREATE TABLE `seo_page_push` (
+  `id`              int unsigned NOT NULL AUTO_INCREMENT,
+  `app`             varchar(64) NOT NULL,
+  `uuid`            char(12) NOT NULL,
+  `platform`        varchar(32) NOT NULL,
+  `url`             varchar(512) NOT NULL,
+  `status`          varchar(16) NOT NULL DEFAULT 'pending',
+  `message`         varchar(512) NOT NULL DEFAULT '',
+  `pushed_hash`     char(32) NOT NULL DEFAULT '',
+  `attempts`        int unsigned NOT NULL DEFAULT 0,
+  `last_attempt_at` bigint NOT NULL DEFAULT 0,
+  `next_retry_at`   bigint NOT NULL DEFAULT 0,
+  `last_success_at` bigint NOT NULL DEFAULT 0,
+  `created_at`      bigint NOT NULL DEFAULT 0,
+  `updated_at`      bigint NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_app_uuid_platform` (`app`, `uuid`, `platform`),
+  KEY `idx_app_platform_status` (`app`, `platform`, `status`),
+  KEY `idx_platform_retry` (`platform`, `next_retry_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='SEO 页面推送状态';
+
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `auth_log` (

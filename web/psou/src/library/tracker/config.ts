@@ -7,6 +7,7 @@ const routePageMap: Record<string, TrackerPageKey> = {
   '/pages/category/channel': 'category_channel',
   '/pages/resource/detail': 'resource_detail',
   '/pages/search/index': 'search',
+  '/pages/search/detail': 'search',
 }
 
 export function normalizeTrackerPage(value?: string): TrackerPageKey | '' {

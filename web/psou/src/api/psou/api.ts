@@ -1,5 +1,7 @@
 import type {
   CategoryListReply,
+  CheckLinksReply,
+  CheckLinksRequest,
   GetPublicResourceReply,
   GetResourceHomeReply,
   ListPublicResourcesReply,
@@ -70,6 +72,13 @@ export function IncrementResourceClick(id: number) {
 
 export function QuickSearchResources(keyword: string) {
   return request.post<SearchResourcesReply>('/psou/api/search/quick', { keyword }, { timeout: 35000 })
+}
+
+export function CheckSearchLinks(data: CheckLinksRequest) {
+  return request.post<CheckLinksReply>('/psou/api/search/check', data, {
+    timeout: 55000,
+    meta: { toast: false },
+  })
 }
 
 export function TransferResource(data: TransferResourceRequest) {

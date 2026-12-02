@@ -60,6 +60,22 @@ function requestMeta(options: CallOptions | UploadOptions) {
   return meta ? { meta } : {}
 }
 
+function requestOnce<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  url: string,
+  data: any,
+  options: CallOptions,
+) {
+  return http.request<T>({
+    method,
+    url,
+    data,
+    header: options.header || {},
+    ...(options.timeout ? { timeout: options.timeout } : {}),
+    ...requestMeta(options),
+  })
+}
+
 function absoluteUrl(path: string) {
   if (/^https?:\/\//.test(path))
     return path
@@ -149,35 +165,19 @@ async function upload<T>(url: string, options: UploadOptions): Promise<T> {
 export const request = {
   async get<T = unknown>(url: string, options: CallOptions = {}) {
     await waitForAppContext(url)
-    return http.get<T>(url, options.params || {}, {
-      header: options.header,
-      ...(options.timeout ? { timeout: options.timeout } : {}),
-      ...requestMeta(options),
-    })
+    return requestOnce<T>('GET', url, options.params || {}, options)
   },
   async post<T = unknown>(url: string, data: any = {}, options: CallOptions = {}) {
     await waitForAppContext(url)
-    return http.post<T>(url, data, {
-      header: options.header,
-      ...(options.timeout ? { timeout: options.timeout } : {}),
-      ...requestMeta(options),
-    })
+    return requestOnce<T>('POST', url, data, options)
   },
   async put<T = unknown>(url: string, data: any = {}, options: CallOptions = {}) {
     await waitForAppContext(url)
-    return http.put<T>(url, data, {
-      header: options.header,
-      ...(options.timeout ? { timeout: options.timeout } : {}),
-      ...requestMeta(options),
-    })
+    return requestOnce<T>('PUT', url, data, options)
   },
   async delete<T = unknown>(url: string, data: any = {}, options: CallOptions = {}) {
     await waitForAppContext(url)
-    return http.delete<T>(url, data, {
-      header: options.header,
-      ...(options.timeout ? { timeout: options.timeout } : {}),
-      ...requestMeta(options),
-    })
+    return requestOnce<T>('DELETE', url, data, options)
   },
   upload,
 }

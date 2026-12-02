@@ -18,6 +18,7 @@ import {
   openHomePage,
   openResourceDetailPage,
   openSearchPage,
+  openSearchResultPage,
   PSOU_ROUTES,
 } from '@/library/navigation'
 import { toResourceItem } from '@/library/resource-view'
@@ -244,8 +245,7 @@ async function selectShellCategory(category: Category) {
 }
 
 function submitSearch(value: string) {
-  catalog.setSearchKeyword(value)
-  openSearchPage()
+  openSearchResultPage(value)
 }
 </script>
 
@@ -257,7 +257,6 @@ function submitSearch(value: string) {
     :categories="categories"
     :home-category="rootCategory || homeCategory"
     :active-category="selectedCategoryId"
-    :search-keyword="catalog.searchKeyword"
     @home="goHome"
     @select-parent="goCatalogHome"
     @select-category="selectShellCategory"

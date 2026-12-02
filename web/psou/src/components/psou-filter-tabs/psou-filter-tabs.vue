@@ -164,6 +164,13 @@ function selectAt(index: number) {
         :class="{ 'is-active': item.key === modelValue }"
         @click="selectAt(index)"
       >
+        <PsouCategoryIcon
+          v-if="item.icon"
+          :icon="item.icon"
+          size="18px"
+          fallback="grid"
+          :color="item.key === modelValue ? '#ffffff' : 'var(--psou-text-3)'"
+        />
         <text>{{ item.label }}</text>
         <text v-if="item.count !== undefined" class="psou-filter-tabs__count">
           {{ item.count }}

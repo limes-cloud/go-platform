@@ -19,6 +19,7 @@ set +a
 : "${PLATFORM_GATEWAY_DB_PASSWORD:?PLATFORM_GATEWAY_DB_PASSWORD is required}"
 : "${PLATFORM_CRON_DB_PASSWORD:?PLATFORM_CRON_DB_PASSWORD is required}"
 : "${PLATFORM_AI_AGENT_DB_PASSWORD:?PLATFORM_AI_AGENT_DB_PASSWORD is required}"
+: "${PLATFORM_SHORTLINK_DB_PASSWORD:?PLATFORM_SHORTLINK_DB_PASSWORD is required}"
 
 MYSQL_BIN="${PLATFORM_MYSQL_BIN:-mysql}"
 command -v "$MYSQL_BIN" >/dev/null 2>&1 || { echo "mysql client not found: $MYSQL_BIN" >&2; exit 1; }
@@ -98,6 +99,7 @@ create_db_user "$PLATFORM_RESOURCE_DB_NAME" "$PLATFORM_RESOURCE_DB_USER" "$PLATF
 create_db_user "$PLATFORM_GATEWAY_DB_NAME" "$PLATFORM_GATEWAY_DB_USER" "$PLATFORM_GATEWAY_DB_PASSWORD"
 create_db_user "$PLATFORM_CRON_DB_NAME" "$PLATFORM_CRON_DB_USER" "$PLATFORM_CRON_DB_PASSWORD"
 create_db_user "$PLATFORM_AI_AGENT_DB_NAME" "$PLATFORM_AI_AGENT_DB_USER" "$PLATFORM_AI_AGENT_DB_PASSWORD"
+create_db_user "$PLATFORM_SHORTLINK_DB_NAME" "$PLATFORM_SHORTLINK_DB_USER" "$PLATFORM_SHORTLINK_DB_PASSWORD"
 
 import_schema_if_empty "$PLATFORM_MANAGER_DB_NAME" "sql/manager_schema.sql"
 
@@ -122,9 +124,17 @@ import_schema_if_empty "$PLATFORM_CONFIGURE_DB_NAME" "sql/configure_schema.sql"
 import_schema_if_empty "$PLATFORM_RESOURCE_DB_NAME" "sql/resource_schema.sql"
 import_schema_if_empty "$PLATFORM_CRON_DB_NAME" "sql/cron_schema.sql"
 import_schema_if_empty "$PLATFORM_AI_AGENT_DB_NAME" "sql/ai_agent_schema.sql"
+import_schema_if_empty "$PLATFORM_SHORTLINK_DB_NAME" "sql/shortlink_schema.sql"
+"${MYSQL[@]}" "$PLATFORM_SHORTLINK_DB_NAME" < sql/20261129_shortlink_link_visit.sql
+
+echo "==> apply shortlink manager app migration"
+"${MYSQL[@]}" "$PLATFORM_MANAGER_DB_NAME" < sql/20261129_shortlink_manager.sql
 
 echo "==> apply gateway route seed"
 "${MYSQL[@]}" "$PLATFORM_GATEWAY_DB_NAME" < sql/20261109_gateway_expression_routes.sql
+
+echo "==> apply shortlink gateway routes"
+"${MYSQL[@]}" "$PLATFORM_GATEWAY_DB_NAME" < sql/20261129_shortlink_routes.sql
 
 echo "==> apply tracker raw ingest route"
 "${MYSQL[@]}" "$PLATFORM_GATEWAY_DB_NAME" < sql/20261109_gateway_tracker_route.sql
