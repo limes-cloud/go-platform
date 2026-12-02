@@ -8,6 +8,7 @@ import (
 	"github.com/limes-cloud/amei/api/errors"
 	"github.com/limes-cloud/amei/internal/app"
 	"github.com/limes-cloud/amei/internal/core"
+	initmenu "github.com/limes-cloud/amei/internal/initiator/menu"
 	"github.com/limes-cloud/amei/internal/middleware"
 	"github.com/limes-cloud/kratosx"
 )
@@ -24,6 +25,7 @@ func main() {
 
 	app.RegisterAccountProbe(core.MustContext(context.Background()))
 	app.RegisterAccountChannelProbe(core.MustContext(context.Background()))
+	initmenu.Register(core.MustContext(context.Background()))
 	if err := srv.App().Run(); err != nil {
 		log.Fatal(err)
 	}
