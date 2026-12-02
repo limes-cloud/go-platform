@@ -7,7 +7,7 @@ require (
 	github.com/go-sql-driver/mysql v1.9.3
 	github.com/json-iterator/go v1.1.12
 	github.com/limes-cloud/configure v1.0.49
-	github.com/limes-cloud/kratosx v1.3.5
+	github.com/limes-cloud/kratosx v1.3.6
 	github.com/limes-cloud/manager/api v0.0.0-20261026110354-b57fe642f908
 	github.com/limes-cloud/shortlink/api v0.0.0
 	github.com/redis/go-redis/v9 v9.7.3

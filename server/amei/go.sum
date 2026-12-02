@@ -242,6 +242,8 @@ github.com/limes-cloud/configure v1.0.52 h1:kQd07H3Y4YgefHJE8EnizPeIAVdjJfsfAX5I
 github.com/limes-cloud/configure v1.0.52/go.mod h1:iVLzJGiaAHgqHYI+Rin+cuQguI8z7xC3s0zorZCwBeI=
 github.com/limes-cloud/kratosx v1.3.5 h1:+Kqianc9YW4MbGlCnhFKFUpy/3QzjxxnJw8oS2Qcf8M=
 github.com/limes-cloud/kratosx v1.3.5/go.mod h1:W+zOiKNIRuSmHv8lZBtrcIO1uq+2UX7PvNYrmV2hOFg=
+github.com/limes-cloud/kratosx v1.3.6 h1:iYE3Ve+Acq8GT9zHpYWoWvii0v1OkQcM+KeWf/NKPjk=
+github.com/limes-cloud/kratosx v1.3.6/go.mod h1:W+zOiKNIRuSmHv8lZBtrcIO1uq+2UX7PvNYrmV2hOFg=
 github.com/lufia/plan9stats v0.0.0-20211012122336-39d0f177ccd0/go.mod h1:zJYVVT2jmtg6P3p1VtQj7WsuWi/y4VnjVBn7F8KPB3I=
 github.com/lufia/plan9stats v0.0.0-20240408141607-282e7b5d6b74 h1:1KuuSOy4ZNgW0KA2oYIngXVFhQcXxhLqCVK7cBcldkk=
 github.com/lufia/plan9stats v0.0.0-20240408141607-282e7b5d6b74/go.mod h1:ilwx/Dta8jXAgpFYFvSWEMwxmbWXyiUHkd5FwyKhb5k=

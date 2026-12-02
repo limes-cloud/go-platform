@@ -6,7 +6,7 @@ require (
 	github.com/go-kratos/kratos/v2 v2.9.2
 	github.com/limes-cloud/amei/api v0.0.0
 	github.com/limes-cloud/configure v1.0.52
-	github.com/limes-cloud/kratosx v1.3.5
+	github.com/limes-cloud/kratosx v1.3.6
 	github.com/limes-cloud/manager/api v0.0.0
 	github.com/redis/go-redis/v9 v9.7.3
 	gorm.io/gorm v1.30.1
