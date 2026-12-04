@@ -129,7 +129,8 @@ CREATE TABLE `seo_page` (
   `updated_at` bigint NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_app_uuid` (`app`, `uuid`),
-  KEY `idx_app_kind_status_priority` (`app`, `kind`, `status`, `priority`)
+  KEY `idx_app_kind_status_priority` (`app`, `kind`, `status`, `priority`),
+  KEY `idx_app_status_id` (`app`, `status`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='SEO 托管页面';
 
 CREATE TABLE `seo_page_push` (
@@ -141,6 +142,8 @@ CREATE TABLE `seo_page_push` (
   `status`          varchar(16) NOT NULL DEFAULT 'pending',
   `message`         varchar(512) NOT NULL DEFAULT '',
   `pushed_hash`     char(32) NOT NULL DEFAULT '',
+  `success_count`   bigint unsigned NOT NULL DEFAULT 0 COMMENT '当前内容版本成功推送次数',
+  `sort_score`      int NOT NULL DEFAULT 0 COMMENT '调度分',
   `attempts`        int unsigned NOT NULL DEFAULT 0,
   `last_attempt_at` bigint NOT NULL DEFAULT 0,
   `next_retry_at`   bigint NOT NULL DEFAULT 0,
@@ -150,8 +153,23 @@ CREATE TABLE `seo_page_push` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_app_uuid_platform` (`app`, `uuid`, `platform`),
   KEY `idx_app_platform_status` (`app`, `platform`, `status`),
-  KEY `idx_platform_retry` (`platform`, `next_retry_at`)
+  KEY `idx_platform_retry` (`platform`, `next_retry_at`),
+  KEY `idx_push_queue` (`app`, `platform`, `sort_score`, `id`),
+  KEY `idx_push_success_time` (`app`, `platform`, `last_success_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='SEO 页面推送状态';
+
+CREATE TABLE `seo_push_bootstrap` (
+  `id`               int unsigned NOT NULL AUTO_INCREMENT,
+  `app`              varchar(64) NOT NULL,
+  `platform`         varchar(32) NOT NULL,
+  `cursor_id`        int unsigned NOT NULL DEFAULT 0,
+  `status`           varchar(16) NOT NULL DEFAULT 'pending',
+  `last_verified_at` bigint NOT NULL DEFAULT 0,
+  `created_at`       bigint NOT NULL DEFAULT 0,
+  `updated_at`       bigint NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_app_platform` (`app`, `platform`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='SEO 推送队列分批初始化进度';
 
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
