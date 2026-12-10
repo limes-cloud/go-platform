@@ -177,6 +177,8 @@ CREATE TABLE `auth_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '日志ID',
   `app` varchar(64) NOT NULL DEFAULT '',
   `menu_id` bigint unsigned NOT NULL COMMENT '菜单ID',
+  `api` varchar(255) NOT NULL DEFAULT '' COMMENT '接口地址',
+  `method` varchar(16) NOT NULL DEFAULT '' COMMENT '接口方法',
   `dept_id` bigint unsigned NOT NULL COMMENT '部门ID',
   `user_id` bigint unsigned NOT NULL COMMENT '用户ID',
   `created_at` bigint unsigned NOT NULL DEFAULT '0' COMMENT '创建时间',
